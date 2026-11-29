@@ -68,6 +68,7 @@ public sealed class ReportRepository
 						AttendanceCount =
 							member.Attendances.Count(
 								attendance =>
+									attendance.TimeOut.HasValue &&
 									attendance.Event.EventDate >=
 										dateFrom &&
 									attendance.Event.EventDate <=

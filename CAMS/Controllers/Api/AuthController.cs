@@ -1,5 +1,7 @@
 ﻿using CAMS.Application.Authentication;
 using CAMS.Application.Common.RateLimiting;
+using CAMS.Application.OTP.DTOs;
+using CAMS.Web.Models.Responses;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -60,5 +62,63 @@ public class AuthController : ControllerBase
 		await _authService.LogoutAsync();
 
 		return NoContent();
+	}
+
+	[HttpPost("forgot-password/otp/request")]
+	[EnableRateLimiting(RateLimitLevel.High)]
+	[AllowAnonymous]
+	public async Task<IActionResult> RequestPasswordResetOtp(
+		[FromBody] RequestOtpRequest request,
+		CancellationToken cancellationToken)
+	{
+		var result =
+			await _authService
+				.RequestMemberPasswordResetOtpAsync(
+					request.MobileNumber,
+					cancellationToken);
+
+
+		return Ok(
+			ApiResponse<RequestOtpResponse>
+				.Ok(
+					result));
+	}
+
+	[HttpPost("forgot-password/otp/verify")]
+	[EnableRateLimiting(RateLimitLevel.High)]
+	[AllowAnonymous]
+	public async Task<IActionResult> VerifyPasswordResetOtp(
+		[FromBody] VerifyOtpRequest request,
+		CancellationToken cancellationToken)
+	{
+		await _authService
+			.VerifyMemberPasswordResetOtpAsync(
+				request,
+				cancellationToken);
+
+
+		return Ok(
+			ApiResponse<object>
+				.Ok(
+					null));
+	}
+
+	[HttpPost("forgot-password/reset")]
+	[EnableRateLimiting(RateLimitLevel.High)]
+	[AllowAnonymous]
+	public async Task<IActionResult> ResetMemberPassword(
+		[FromBody] ResetMemberPasswordRequest request,
+		CancellationToken cancellationToken)
+	{
+		await _authService
+			.ResetMemberPasswordAsync(
+				request,
+				cancellationToken);
+
+
+		return Ok(
+			ApiResponse<object>
+				.Ok(
+					null));
 	}
 }

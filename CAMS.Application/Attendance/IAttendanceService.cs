@@ -13,6 +13,10 @@ public interface IAttendanceService
 		Guid memberId,
 		CancellationToken cancellationToken = default);
 
+	Task<MemberAttendanceRatesResponse> GetMemberAttendanceRatesAsync(
+		Guid memberId,
+		CancellationToken cancellationToken = default);
+
 	Task<AttendanceResponse> RecordQrAttendanceAsync(
 		Guid memberId,
 		RecordQrAttendanceRequest request,

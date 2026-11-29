@@ -9,7 +9,7 @@ namespace CAMS.Web.Areas.Admin.Controllers;
 [Area("Admin")]
 [Route("admin/events")]
 [Route("admin/event")]
-[Authorize(Roles = ApplicationRoles.Administrator)]
+[Authorize(Roles = ApplicationRoles.AdministratorOrAttendanceStaff)]
 [Authorize(Policy = AuthorizationPolicies.PasswordChangeCompleted)]
 public class EventController : Controller
 {

@@ -7,7 +7,7 @@
 }
 
 
-<div class="row g-4">
+<div id="portal-dashboard-page" class="row g-4">
 
 
 	<div class="col-12">
@@ -153,6 +153,86 @@
 	</div>
 
 
+	<div class="col-12">
+
+		<section id="portal-attendance-rates"
+				 class="card"
+				 aria-labelledby="attendance-rates-heading"
+				 aria-busy="true">
+			<div class="card-body p-4">
+				<div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+					<div>
+						<h4 id="attendance-rates-heading" class="mb-1">My Attendance Rate</h4>
+						<p class="text-muted mb-0">
+							Across all completed events. Attendance counts when both time-in and time-out are recorded.
+						</p>
+					</div>
+					<button type="button" id="refresh-attendance-rates-button" class="btn btn-light flex-shrink-0">
+						<i class="ri-refresh-line align-middle me-1" aria-hidden="true"></i>
+						Refresh
+					</button>
+				</div>
+
+				<div id="attendance-rates-alert"></div>
+				<div id="attendance-rates-loading" class="text-muted py-3" role="status">
+					Loading attendance rates...
+				</div>
+
+				<div id="attendance-rates-content" class="d-none" aria-live="polite">
+					<div class="mb-4" data-attendance-rate="overall">
+						<h5 class="text-muted mb-2">Overall Attendance</h5>
+						<div class="display-5 fw-semibold text-primary mb-2" data-rate-value></div>
+						<p class="text-muted mb-3" data-rate-count></p>
+						<div class="progress" role="progressbar" aria-label="Overall attendance rate"
+							 aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+							<div class="progress-bar bg-primary" data-rate-progress style="width: 0%"></div>
+						</div>
+					</div>
+
+					<div class="row g-3">
+						<div class="col-md-4">
+							<div class="border rounded p-3 h-100" data-attendance-rate="SundayMass">
+								<h5 class="mb-3">Sunday Mass</h5>
+								<div class="fs-2 fw-semibold text-success mb-2" data-rate-value></div>
+								<p class="text-muted mb-3" data-rate-count></p>
+								<div class="progress" role="progressbar" aria-label="Sunday Mass attendance rate"
+									 aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+									<div class="progress-bar bg-success" data-rate-progress style="width: 0%"></div>
+								</div>
+							</div>
+						</div>
+						<div class="col-md-4">
+							<div class="border rounded p-3 h-100" data-attendance-rate="MisaDeGallo">
+								<h5 class="mb-3">Misa de Gallo</h5>
+								<div class="fs-2 fw-semibold text-info mb-2" data-rate-value></div>
+								<p class="text-muted mb-3" data-rate-count></p>
+								<div class="progress" role="progressbar" aria-label="Misa de Gallo attendance rate"
+									 aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+									<div class="progress-bar bg-info" data-rate-progress style="width: 0%"></div>
+								</div>
+							</div>
+						</div>
+						<div class="col-md-4">
+							<div class="border rounded p-3 h-100" data-attendance-rate="SpecialEvent">
+								<h5 class="mb-3">Special Event</h5>
+								<div class="fs-2 fw-semibold text-warning mb-2" data-rate-value></div>
+								<p class="text-muted mb-3" data-rate-count></p>
+								<div class="progress" role="progressbar" aria-label="Special Event attendance rate"
+									 aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+									<div class="progress-bar bg-warning" data-rate-progress style="width: 0%"></div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<noscript>
+					<p class="text-muted mb-0">Enable JavaScript to view your attendance rates.</p>
+				</noscript>
+			</div>
+		</section>
+
+	</div>
+
 	<div class="col-md-6">
 
 		<div class="card h-100">
@@ -262,3 +342,7 @@
 
 
 </div>
+
+@section scripts {
+	<script src="~/js/pages/portal/dashboard.js" asp-append-version="true"></script>
+}

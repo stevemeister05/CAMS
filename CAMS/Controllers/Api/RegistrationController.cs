@@ -1,7 +1,10 @@
 ﻿using CAMS.Application.Common.Pagination;
 using CAMS.Application.Common.RateLimiting;
+using CAMS.Application.OTP;
+using CAMS.Application.OTP.DTOs;
 using CAMS.Application.Registration;
 using CAMS.Application.Registration.DTOs;
+using CAMS.Domain.Enums;
 using CAMS.Web.Models.Responses;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,11 +19,14 @@ namespace CAMS.Web.Controllers.Api;
 public class RegistrationController : ControllerBase
 {
 	private readonly IRegistrationService _registrationService;
+	private readonly IOtpService _otpService;
 
 	public RegistrationController(
-		IRegistrationService registrationService)
+		IRegistrationService registrationService,
+		IOtpService otpService)
 	{
 		_registrationService = registrationService;
+		_otpService = otpService;
 	}
 
 	/// <summary>
@@ -93,5 +99,42 @@ public class RegistrationController : ControllerBase
 
 		return Ok(
 			ApiResponse<object>.Ok(null));
+	}
+
+	[AllowAnonymous]
+	[HttpPost("otp/request")]
+	[EnableRateLimiting(RateLimitLevel.High)]
+	public async Task<IActionResult> RequestOtp([FromBody] RequestOtpRequest request, CancellationToken cancellationToken)
+	{
+		var result =
+			await _otpService
+				.RequestAsync(
+					request.MobileNumber,
+					OtpPurpose.Registration,
+					cancellationToken);
+
+		return Ok(
+			ApiResponse<RequestOtpResponse>
+				.Ok(
+					result));
+	}
+
+	[AllowAnonymous]
+	[HttpPost("otp/verify")]
+	[EnableRateLimiting(RateLimitLevel.High)]
+	public async Task<IActionResult>VerifyOtp(
+		[FromBody] VerifyOtpRequest request,
+		CancellationToken cancellationToken)
+	{
+		await _otpService
+			.VerifyAsync(
+				request,
+				OtpPurpose.Registration,
+				cancellationToken);
+
+		return Ok(
+			ApiResponse<object>
+				.Ok(
+					null));
 	}
 }

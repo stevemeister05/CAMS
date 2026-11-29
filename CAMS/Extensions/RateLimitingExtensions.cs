@@ -1,5 +1,6 @@
 ﻿using CAMS.Application.Common.RateLimiting;
 using CAMS.Web.Models.Responses;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 
 namespace CAMS.Web.Extensions;
@@ -41,26 +42,82 @@ public static class RateLimitingExtensions
 		return services;
 	}
 
-	private static Func<
-		HttpContext,
-		RateLimitPartition<string>>
-		CreatePolicy(int permitLimit)
+	private static Func<HttpContext, RateLimitPartition<string>> CreatePolicy(int permitLimit)
 	{
 		return httpContext =>
 		{
-			var ipAddress =
-				httpContext.Connection.RemoteIpAddress?.ToString()
-				?? "unknown";
+			var endpoint =
+				httpContext
+					.GetEndpoint();
 
-			return RateLimitPartition.GetFixedWindowLimiter(
-				ipAddress,
-				_ => new FixedWindowRateLimiterOptions
-				{
-					PermitLimit = permitLimit,
-					Window = TimeSpan.FromMinutes(1),
-					QueueLimit = 0,
-					AutoReplenishment = true
-				});
+
+			var routePattern =
+				endpoint is RouteEndpoint routeEndpoint
+					? routeEndpoint
+						.RoutePattern
+						.RawText
+					: httpContext
+						.Request
+						.Path
+						.Value;
+
+
+			var userId =
+				httpContext.User
+					.FindFirstValue(
+						ClaimTypes.NameIdentifier);
+
+
+			string requester;
+
+
+			if (
+				!string.IsNullOrWhiteSpace(
+					userId)
+			)
+			{
+				requester =
+					$"user:{userId}";
+			}
+			else
+			{
+				var ipAddress =
+					httpContext.Connection
+						.RemoteIpAddress?
+						.ToString()
+					?? "unknown";
+
+
+				requester =
+					$"ip:{ipAddress}";
+			}
+
+
+			var partitionKey =
+				$"{requester}|endpoint:{routePattern}";
+
+
+			return
+				RateLimitPartition
+					.GetFixedWindowLimiter(
+						partitionKey,
+						_ =>
+							new FixedWindowRateLimiterOptions
+							{
+								PermitLimit =
+									permitLimit,
+
+								Window =
+									TimeSpan
+										.FromMinutes(
+											1),
+
+								QueueLimit =
+									0,
+
+								AutoReplenishment =
+									true
+							});
 		};
 	}
 }

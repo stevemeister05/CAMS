@@ -1,4 +1,6 @@
-﻿namespace CAMS.Application.Attendance;
+﻿using CAMS.Application.Attendance.DTOs;
+
+namespace CAMS.Application.Attendance;
 
 public interface IAttendanceRepository
 {
@@ -16,6 +18,10 @@ public interface IAttendanceRepository
 		CancellationToken cancellationToken = default);
 
 	Task<IReadOnlyList<Domain.Entities.Attendance>> GetByMemberAsync(
+		Guid memberId,
+		CancellationToken cancellationToken = default);
+
+	Task<IReadOnlyList<EventTypeAttendanceRateResponse>> GetMemberAttendanceRatesAsync(
 		Guid memberId,
 		CancellationToken cancellationToken = default);
 

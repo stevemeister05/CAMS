@@ -27,4 +27,10 @@ public class RegisterRequest
 
 	//Exclude this
 	public string? Address { get; set; }
+
+	public Guid? OtpVerificationId
+	{
+		get;
+		set;
+	}
 }

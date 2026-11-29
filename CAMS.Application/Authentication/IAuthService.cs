@@ -1,4 +1,5 @@
-﻿using System;
+﻿using CAMS.Application.OTP.DTOs;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -10,4 +11,17 @@ public interface IAuthService
 		CancellationToken cancellationToken = default);
 
 	Task LogoutAsync();
+
+	Task<RequestOtpResponse>
+		RequestMemberPasswordResetOtpAsync(
+			string mobileNumber,
+			CancellationToken cancellationToken = default);
+
+	Task VerifyMemberPasswordResetOtpAsync(
+		VerifyOtpRequest request,
+		CancellationToken cancellationToken = default);
+
+	Task ResetMemberPasswordAsync(
+		ResetMemberPasswordRequest request,
+		CancellationToken cancellationToken = default);
 }

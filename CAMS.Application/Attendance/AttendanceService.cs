@@ -190,6 +190,42 @@ public class AttendanceService : IAttendanceService
 			.ToList();
 	}
 
+	public async Task<MemberAttendanceRatesResponse> GetMemberAttendanceRatesAsync(
+		Guid memberId,
+		CancellationToken cancellationToken = default)
+	{
+		ValidateMemberId(memberId);
+
+		var member = await _memberRepository.GetByIdAsync(
+			memberId,
+			cancellationToken);
+
+		if (member is null)
+		{
+			throw new NotFoundException(
+				"Member was not found.");
+		}
+
+		var rates = await _attendanceRepository.GetMemberAttendanceRatesAsync(
+			memberId,
+			cancellationToken);
+
+		var byEventType = Enum.GetValues<EventType>()
+			.Select(eventType => rates.FirstOrDefault(x => x.EventType == eventType)
+				?? new EventTypeAttendanceRateResponse { EventType = eventType })
+			.ToList();
+
+		return new MemberAttendanceRatesResponse
+		{
+			Overall = new AttendanceRateResponse
+			{
+				CompletedEventCount = rates.Sum(x => x.CompletedEventCount),
+				AttendedEventCount = rates.Sum(x => x.AttendedEventCount)
+			},
+			ByEventType = byEventType
+		};
+	}
+
 	public async Task<AttendanceResponse> RecordQrAttendanceAsync(
 		Guid memberId,
 		RecordQrAttendanceRequest request,

@@ -49,6 +49,13 @@ public class AuthController : Controller
 		return View();
 	}
 
+	[HttpGet]
+	[AllowAnonymous]
+	public IActionResult ForgotPassword()
+	{
+		return View();
+	}
+
 	[Authorize]
 	[HttpGet("change-password")]
 	public IActionResult ChangePassword(string? reason = null)

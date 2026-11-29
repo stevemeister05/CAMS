@@ -361,3 +361,36 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Build / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Secrets / local configuration
+appsettings.Development.json
+appsettings.Production.json
+secrets.json
+.env
+.env.*
+!.env.example
+
+# Certificates / keys
+*.pfx
+*.p12
+*.pem
+*.key
+DataProtectionKeys/
+
+# Databases / backups
+*.bak
+*.mdf
+*.ldf
+*.db
+*.sqlite
+
+# Local logs
+logs/
+*.log

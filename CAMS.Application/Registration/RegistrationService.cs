@@ -4,6 +4,7 @@ using CAMS.Application.Common.Pagination;
 using CAMS.Application.Common.Security;
 using CAMS.Application.Common.Validation;
 using CAMS.Application.Member;
+using CAMS.Application.OTP;
 using CAMS.Application.Registration.DTOs;
 using CAMS.Application.Settings;
 using CAMS.Application.User;
@@ -22,6 +23,7 @@ public class RegistrationService : IRegistrationService
 	private readonly IPasswordHasher _passwordHasher;
 	private readonly IUnitOfWork _unitOfWork;
 	private readonly RegistrationSettings _registrationSettings;
+	private readonly IOtpService _otpService;
 
 	public RegistrationService(
 		IMemberRepository memberRepository,
@@ -29,6 +31,7 @@ public class RegistrationService : IRegistrationService
 		IUserService userService,
 		IOptions<RegistrationSettings> registrationSettings,
 		IPasswordHasher passwordHasher,
+		IOtpService otpService,
 		IUnitOfWork unitOfWork)
 	{
 		_memberRepository = memberRepository;
@@ -36,6 +39,7 @@ public class RegistrationService : IRegistrationService
 		_userService = userService;
 		_registrationSettings = registrationSettings.Value;
 		_passwordHasher = passwordHasher;
+		_otpService = otpService;
 		_unitOfWork = unitOfWork;
 	}
 
@@ -109,6 +113,24 @@ public class RegistrationService : IRegistrationService
 		{
 			throw new ConflictException(
 				"A registration request for this mobile number already exists.");
+		}
+
+		if (_registrationSettings.RequireOtp)
+		{
+			if (request.OtpVerificationId is null ||
+				request.OtpVerificationId == Guid.Empty)
+			{
+				throw new ValidationException(
+					"Mobile number verification is required.");
+			}
+
+
+			await _otpService
+				.ConsumeVerifiedAsync(
+					request.OtpVerificationId.Value,
+					mobileNumber,
+					OtpPurpose.Registration,
+					cancellationToken);
 		}
 
 		var registrationRequest =

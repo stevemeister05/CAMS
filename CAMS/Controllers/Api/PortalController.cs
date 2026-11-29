@@ -113,6 +113,25 @@ public class PortalController : ControllerBase
 					"Attendance history retrieved successfully."));
 	}
 
+	[HttpGet("attendance-rates")]
+	public async Task<IActionResult> GetAttendanceRates(
+		CancellationToken cancellationToken)
+	{
+		var memberId =
+			await GetCurrentMemberIdAsync(
+				cancellationToken);
+
+		var result =
+			await _attendanceService.GetMemberAttendanceRatesAsync(
+				memberId,
+				cancellationToken);
+
+		return Ok(
+			ApiResponse<MemberAttendanceRatesResponse>.Ok(
+				result,
+				"Attendance rates retrieved successfully."));
+	}
+
 	[HttpPost("attendance/qr")]
 	public async Task<IActionResult> RecordQrAttendance(
 		[FromBody] RecordQrAttendanceRequest request,

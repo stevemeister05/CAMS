@@ -20,5 +20,5 @@ Update-Database 0 -Context CAMSDbContext -Project CAMS.Infrastructure -StartupPr
 
 
 
-Add-Migration AddMemberFingerprints -Context CAMSDbContext -Project CAMS.Infrastructure -StartupProject CAMS.Web
+Add-Migration AddOtpInvalidation -Context CAMSDbContext -Project CAMS.Infrastructure -StartupProject CAMS.Web
 

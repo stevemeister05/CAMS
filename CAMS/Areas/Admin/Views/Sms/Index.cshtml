@@ -1,0 +1,235 @@
+﻿@{
+	ViewBag.Title =
+		"SMS Credits";
+
+	ViewBag.PageTitle = "Dashboard";
+	ViewBag.pTitle = "SMS Credits";
+
+	Layout = "/Views/Shared/_Layout.cshtml";
+}
+
+
+<div class="row">
+
+	<div class="col-xl-6">
+
+		<div class="card">
+
+			<div class="card-header d-flex align-items-center justify-content-between">
+
+				<div>
+
+					<h5 class="card-title mb-1">
+						SMS Account
+					</h5>
+
+
+					<p class="text-muted mb-0">
+						View the remaining SMS credits available to CAMS.
+					</p>
+
+				</div>
+
+
+				<button type="button"
+						id="refresh-sms-credits-button"
+						class="btn btn-outline-primary">
+
+					<i class="ri-refresh-line me-1"></i>
+
+					Refresh
+
+				</button>
+
+			</div>
+
+
+			<div class="card-body">
+
+
+				<!-- =====================================================
+					 LOADING
+				===================================================== -->
+
+				<div id="sms-credits-loading"
+					 class="text-center py-5">
+
+					<div class="spinner-border text-primary"
+						 role="status">
+
+						<span class="visually-hidden">
+							Loading...
+						</span>
+
+					</div>
+
+
+					<p class="text-muted mt-3 mb-0">
+						Checking SMS account...
+					</p>
+
+				</div>
+
+
+				<!-- =====================================================
+					 ERROR
+				===================================================== -->
+
+				<div id="sms-credits-error"
+					 class="alert alert-danger d-none"
+					 role="alert">
+				</div>
+
+
+				<!-- =====================================================
+					 CONTENT
+				===================================================== -->
+
+				<div id="sms-credits-content"
+					 class="d-none">
+
+
+					<div class="row g-3">
+
+
+						<!-- CREDIT BALANCE -->
+
+						<div class="col-md-7">
+
+							<div class="border rounded p-4 h-100">
+
+								<div class="d-flex align-items-center mb-3">
+
+									<div class="avatar-sm flex-shrink-0 me-3">
+
+										<div class="avatar-title bg-primary-subtle
+											text-primary rounded-circle fs-xl">
+
+											<i class="ri-message-2-line"></i>
+
+										</div>
+
+									</div>
+
+
+									<div>
+
+										<p class="text-muted mb-1">
+											Available Credits
+										</p>
+
+
+										<h2 id="sms-credit-balance"
+											class="mb-0">
+
+											0
+
+										</h2>
+
+									</div>
+
+								</div>
+
+
+								<p class="text-muted mb-0">
+
+									Each credit can send one
+									160-character standard SMS
+									to one recipient.
+
+								</p>
+
+							</div>
+
+						</div>
+
+
+						<!-- ACCOUNT STATUS -->
+
+						<div class="col-md-5">
+
+							<div class="border rounded p-4 h-100">
+
+								<p class="text-muted mb-2">
+									Account Status
+								</p>
+
+
+								<div class="mb-3">
+
+									<span id="sms-account-status"
+										  class="badge bg-secondary-subtle
+										text-secondary fs-base">
+
+										Unknown
+
+									</span>
+
+								</div>
+
+
+								<p class="text-muted mb-1">
+									Last Updated
+								</p>
+
+
+								<p id="sms-last-updated"
+								   class="fw-semibold mb-0">
+
+									—
+
+								</p>
+
+							</div>
+
+						</div>
+
+					</div>
+
+
+					<hr class="my-4">
+
+
+					<div class="alert alert-info mb-0">
+
+						<div class="d-flex">
+
+							<i class="ri-information-line fs-lg me-2"></i>
+
+
+							<div>
+
+								<div class="fw-semibold mb-1">
+									SMS Credit Usage
+								</div>
+
+
+								<div>
+									Standard SMS messages use
+									1 credit per 160-character segment
+									per recipient.
+								</div>
+
+							</div>
+
+						</div>
+
+					</div>
+
+				</div>
+
+			</div>
+
+		</div>
+
+	</div>
+
+</div>
+
+
+@section Scripts
+{
+	<script src="~/js/pages/admin-sms.js"
+			asp-append-version="true">
+	</script>
+}

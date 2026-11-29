@@ -56,17 +56,14 @@ public class CAMSDBContext
 			entity.ToTable(
 				"MemberFingerprints");
 
-
 			entity.HasKey(
 				fingerprint =>
 					fingerprint.Id);
-
 
 			entity.Property(
 					fingerprint =>
 						fingerprint.ProtectedTemplate)
 				.IsRequired();
-
 
 			entity.Property(
 					fingerprint =>
@@ -74,11 +71,9 @@ public class CAMSDBContext
 				.HasMaxLength(
 					50);
 
-
 			entity.HasIndex(
 				fingerprint =>
 					fingerprint.MemberId);
-
 
 			entity.HasIndex(
 				fingerprint =>
@@ -87,7 +82,6 @@ public class CAMSDBContext
 						fingerprint.MemberId,
 						fingerprint.IsActive
 					});
-
 
 			entity.HasOne(
 					fingerprint =>

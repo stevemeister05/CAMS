@@ -3,6 +3,7 @@ using CAMS.Application.Authentication;
 using CAMS.Application.Authorization;
 using CAMS.Application.Common;
 using CAMS.Application.Common.Clocking;
+using CAMS.Application.Common.Messaging;
 using CAMS.Application.Common.Realtime;
 using CAMS.Application.Common.Security;
 using CAMS.Application.Dashboard;
@@ -10,6 +11,7 @@ using CAMS.Application.Event;
 using CAMS.Application.EventSchedule;
 using CAMS.Application.Fingerprint;
 using CAMS.Application.Member;
+using CAMS.Application.OTP;
 using CAMS.Application.Registration;
 using CAMS.Application.Report;
 using CAMS.Application.Settings;
@@ -20,6 +22,7 @@ using CAMS.Infrastructure.Data.Repositories;
 using CAMS.Infrastructure.Data.Seeders;
 using CAMS.Infrastructure.Fingerprint;
 using CAMS.Infrastructure.Identity;
+using CAMS.Infrastructure.Messaging;
 using CAMS.Infrastructure.Reporting;
 using CAMS.Infrastructure.Repositories;
 using CAMS.Web.BackgroundServices;
@@ -39,6 +42,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<RegistrationSettings>(builder.Configuration.GetSection("Registration"));
 builder.Services.Configure<EventGenerationSettings>(builder.Configuration.GetSection("EventGeneration"));
 builder.Services.Configure<AttendanceSettings>(builder.Configuration.GetSection("Attendance"));
+builder.Services.Configure<SmsSettings>(builder.Configuration.GetSection("Sms"));
+builder.Services.Configure<OtpSettings>(builder.Configuration.GetSection("Otp"));
 
 // Licenses
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
@@ -96,6 +101,7 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
 builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IReportExportService, ReportExportService>();
+builder.Services.AddScoped<IOtpService, OtpService>();
 
 // Add repositories
 builder.Services.AddScoped<IMemberRepository, MemberRepository>();
@@ -105,6 +111,7 @@ builder.Services.AddScoped<IEventRepository, EventRepository>();
 builder.Services.AddScoped<IAttendanceQrSessionRepository, AttendanceQrSessionRepository>();
 builder.Services.AddScoped<IAttendanceRepository, AttendanceRepository>();
 builder.Services.AddScoped<IReportRepository, ReportRepository>();
+builder.Services.AddScoped<IOtpVerificationRepository, OtpVerificationRepository>();
 
 // Add DbContext
 builder.Services.AddDbContext<CAMSDBContext>(options =>
@@ -126,6 +133,9 @@ builder.Services.AddScoped<IAttendanceNotifier, AttendanceNotifier>();
 builder.Services.AddSingleton<IAttendanceQrSubscriptionRegistry, AttendanceQrSubscriptionRegistry>();
 builder.Services.AddSingleton<IAttendanceWindowService, AttendanceWindowService>();
 builder.Services.AddScoped<IFingerprintTemplateProtector, FingerprintTemplateProtector>();
+builder.Services.AddScoped<IOtpCodeHasher, OtpCodeHasher>();
+builder.Services.AddHttpClient<ISmsService, SmsService>();
+//builder.Services.AddScoped<ISmsService, DevelopmentSmsService>();
 
 builder.Services.AddCamsRateLimiting();
 
@@ -143,7 +153,6 @@ using (var scope = app.Services.CreateScope())
 		scope.ServiceProvider);
 }
 
-app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -156,6 +165,8 @@ else
 {
 	app.UseDeveloperExceptionPage();
 }
+
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 app.Map("/error", (HttpContext context) =>
 {

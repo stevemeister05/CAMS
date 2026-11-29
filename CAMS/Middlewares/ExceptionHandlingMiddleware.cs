@@ -66,22 +66,34 @@ public sealed class ExceptionHandlingMiddleware
 		_logger.LogError(
 			exception,
 			"An unhandled exception occurred.");
-		var response = ApiResponse<object>.Fail(
-			exception.Message,
-			new[]
-			{
+
+
+		var response =
+			ApiResponse<object>.Fail(
+				"An unexpected server error occurred.",
+				new[]
+				{
 				new ApiError
 				{
-					Code ="INTERNAL_ERROR",
-					Message = "An unexpected error occurred."
-				}
-			});
+					Code =
+						"INTERNAL_ERROR",
 
-		context.Response.StatusCode = 500;
+					Message =
+						"An unexpected error occurred."
+				}
+				});
+
+
+		context.Response.StatusCode =
+			StatusCodes.Status500InternalServerError;
+
 
 		context.Response.ContentType =
 			"application/json";
 
-		await context.Response.WriteAsJsonAsync(response);
+
+		await context.Response
+			.WriteAsJsonAsync(
+				response);
 	}
 }

@@ -1,5 +1,7 @@
 ﻿using CAMS.Application.Attendance;
+using CAMS.Application.Attendance.DTOs;
 using CAMS.Domain.Entities;
+using CAMS.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace CAMS.Infrastructure.Data.Repositories;
@@ -66,6 +68,27 @@ public class AttendanceRepository
 				x.TimeIn)
 			.ToListAsync(
 				cancellationToken);
+	}
+
+	public async Task<IReadOnlyList<EventTypeAttendanceRateResponse>> GetMemberAttendanceRatesAsync(
+		Guid memberId,
+		CancellationToken cancellationToken = default)
+	{
+		return await _context.Events
+			.AsNoTracking()
+			.Where(x => x.Status == EventStatus.Completed)
+			.GroupBy(x => x.Type)
+			.Select(group => new EventTypeAttendanceRateResponse
+			{
+				EventType = group.Key,
+				CompletedEventCount = group.Count(),
+				// TimeIn is required; an event counts only once and only after time-out.
+				AttendedEventCount = group.Count(x => _context.Attendances.Any(attendance =>
+					attendance.EventId == x.Id &&
+					attendance.MemberId == memberId &&
+					attendance.TimeOut != null))
+			})
+			.ToListAsync(cancellationToken);
 	}
 
 	public async Task AddAsync(

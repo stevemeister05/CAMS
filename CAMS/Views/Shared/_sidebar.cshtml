@@ -92,6 +92,13 @@
 			currentAction,
 			"IndividualEventAttendance",
 			StringComparison.OrdinalIgnoreCase);
+
+	var isSmsCredit =
+		isReports &&
+		string.Equals(
+			currentAction,
+			"Index",
+			StringComparison.OrdinalIgnoreCase);
 }
 
 <!-- ========== App Menu ========== -->
@@ -397,6 +404,18 @@
 
 								</li>
 
+								<li class="nav-item">
+
+									<a asp-area="Admin"
+									   asp-controller="Sms"
+									   asp-action="Index"
+									   class="nav-link @(isSmsCredit ? "active" : "")">
+
+										SMS Credits
+
+									</a>
+
+								</li>
 							</ul>
 
 						</div>

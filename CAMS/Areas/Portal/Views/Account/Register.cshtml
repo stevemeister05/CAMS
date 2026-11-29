@@ -1,4 +1,6 @@
-﻿@{
+﻿@inject Microsoft.Extensions.Options.IOptions<CAMS.Application.Settings.RegistrationSettings> RegistrationOptions
+@{
+	var registrationSettings = RegistrationOptions.Value;
 	ViewBag.Title = "Member Registration";
 	ViewBag.PageTitle = "Pages";
 	ViewBag.pTitle = "MEMBER REGISTRATION";
@@ -49,7 +51,9 @@
 
 				<hr class="my-4">
 
-				<form id="registration-form">
+				<form id="registration-form"
+					  data-require-otp="@registrationSettings.RequireOtp.ToString().ToLowerInvariant()"
+					  data-require-admin-approval="@registrationSettings.RequireAdminApproval.ToString().ToLowerInvariant()">
 
 					<!-- =====================================================
 						 PERSONAL DETAILS
@@ -345,7 +349,148 @@
 
 	</div>
 </div>
+<div class="modal fade"
+	 id="otp-modal"
+	 tabindex="-1"
+	 aria-labelledby="otp-modal-title"
+	 aria-hidden="true">
 
+	<div class="modal-dialog modal-dialog-centered">
+
+		<div class="modal-content">
+
+			<form id="otp-form">
+
+				<div class="modal-header">
+
+					<h5 class="modal-title"
+						id="otp-modal-title">
+
+						Verify Mobile Number
+
+					</h5>
+
+					<button type="button"
+							class="btn-close"
+							data-bs-dismiss="modal"
+							aria-label="Close">
+					</button>
+
+				</div>
+
+
+				<div class="modal-body">
+
+					<div class="text-center mb-4">
+
+						<div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary mb-3"
+							 style="width: 64px; height: 64px;">
+
+							<i class="ri-message-2-line fs-2"></i>
+
+						</div>
+
+
+						<h5 class="fw-semibold mb-2">
+							Enter Verification Code
+						</h5>
+
+
+						<p class="text-muted mb-1">
+							We sent a verification code to
+						</p>
+
+
+						<p id="otp-mobile-number"
+						   class="fw-semibold mb-0">
+						</p>
+
+					</div>
+
+
+					<div id="otp-alert"
+						 class="mb-3">
+					</div>
+
+
+					<div class="mb-3">
+
+						<label for="otp-code"
+							   class="form-label">
+
+							Verification Code
+
+						</label>
+
+
+						<input type="text"
+							   class="form-control form-control-lg text-center"
+							   id="otp-code"
+							   inputmode="numeric"
+							   autocomplete="one-time-code"
+							   maxlength="6"
+							   placeholder="000000"
+							   required>
+
+
+						<div class="form-text text-center">
+							Enter the 6-digit code sent to your mobile number.
+						</div>
+
+						<div class="text-center mt-3">
+
+							<span id="otp-resend-text"
+								  class="text-muted">
+
+								Didn't receive the code?
+
+							</span>
+
+							<button type="button"
+									id="resend-otp-button"
+									class="btn btn-link p-0 ms-1"
+									disabled>
+
+								Resend code
+
+							</button>
+
+						</div>
+					</div>
+
+				</div>
+
+
+				<div class="modal-footer">
+
+					<button type="button"
+							class="btn btn-light"
+							data-bs-dismiss="modal">
+
+						Cancel
+
+					</button>
+
+
+					<button type="submit"
+							id="verify-otp-button"
+							class="btn btn-primary">
+
+						<i class="ri-shield-check-line me-1"></i>
+
+						Verify
+
+					</button>
+
+				</div>
+
+			</form>
+
+		</div>
+
+	</div>
+
+</div>
 @section Scripts {
 	<script src="~/js/pages/registration.js" asp-append-version="true"></script>
 }
