@@ -295,11 +295,23 @@ public sealed class MemberService : IMemberService
 
 		if (
 			request is null ||
+			request.Template is null ||
 			request.Template.Length == 0
 		)
 		{
 			throw new ValidationException(
 				"Fingerprint template is required.");
+		}
+
+		var fingerLabel =
+			string.IsNullOrWhiteSpace(request.FingerLabel)
+				? null
+				: request.FingerLabel.Trim();
+
+		if (fingerLabel?.Length > 50)
+		{
+			throw new ValidationException(
+				"Finger label must not exceed 50 characters.");
 		}
 
 
@@ -323,13 +335,6 @@ public sealed class MemberService : IMemberService
 				"Fingerprint cannot be enrolled " +
 				"for an inactive member.");
 		}
-
-
-		var fingerLabel =
-			string.IsNullOrWhiteSpace(
-				request.FingerLabel)
-				? null
-				: request.FingerLabel.Trim();
 
 
 		var existingFingerprint =
@@ -364,7 +369,10 @@ public sealed class MemberService : IMemberService
 					fingerLabel,
 
 				IsActive =
-					true
+					true,
+
+				CreatedAt =
+					_clock.UtcNow
 			};
 
 

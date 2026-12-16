@@ -54,6 +54,16 @@ public class AuthController : ControllerBase
 		};
 	}
 
+	[HttpGet("session")]
+	[EnableRateLimiting(RateLimitLevel.Low)]
+	[Authorize]
+	[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+	public async Task<IActionResult> Session(CancellationToken cancellationToken)
+	{
+		var result = await _authService.GetSessionAsync(User, cancellationToken);
+		return result.Succeeded ? Ok(result) : Unauthorized(result);
+	}
+
 	[HttpPost("logout")]
 	[EnableRateLimiting(RateLimitLevel.High)]
 	[Authorize]

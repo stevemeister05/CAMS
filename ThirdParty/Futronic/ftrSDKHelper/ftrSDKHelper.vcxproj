@@ -24,6 +24,7 @@
     <Keyword>ManagedCProj</Keyword>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
 	  <TargetFramework>net10.0</TargetFramework>
+    <FutronicSdkDir Condition="'$(FutronicSdkDir)' == ''">$(MSBuildProgramFiles32)\Futronic\SDK 4.2</FutronicSdkDir>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
@@ -42,13 +43,8 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
     <ConfigurationType>DynamicLibrary</ConfigurationType>
     <CharacterSet>Unicode</CharacterSet>
-	  <CLRSupport>
-		  NetCore
-	  </CLRSupport>
-
-	  <PlatformToolset>
-		  v145
-	  </PlatformToolset>
+    <CLRSupport>NetCore</CLRSupport>
+    <PlatformToolset>v145</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
@@ -137,7 +133,7 @@
     <ClCompile>
       <Optimization>Disabled</Optimization>
 		<AdditionalIncludeDirectories>
-			C:\Program Files (x86)\Futronic\SDK 4.2\Include;
+			$(FutronicSdkDir)\Include;
 			%(AdditionalIncludeDirectories)
 		</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -150,7 +146,7 @@
     <Link>
       <AdditionalDependencies>FTRAPI.LIB</AdditionalDependencies>
 		<AdditionalLibraryDirectories>
-			C:\Program Files (x86)\Futronic\SDK 4.2\Lib\x64;
+			$(FutronicSdkDir)\Lib\x64;
 			%(AdditionalLibraryDirectories)
 		</AdditionalLibraryDirectories>
       <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -188,7 +184,7 @@
       <TargetEnvironment>X64</TargetEnvironment>
     </Midl>
     <ClCompile>
-      <AdditionalIncludeDirectories>..\..\..\..\Include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(FutronicSdkDir)\Include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <PrecompiledHeader>Use</PrecompiledHeader>
@@ -197,7 +193,7 @@
     </ClCompile>
     <Link>
       <AdditionalDependencies>FTRAPI.LIB</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\..\..\..\Lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>$(FutronicSdkDir)\Lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <TargetMachine>MachineX64</TargetMachine>
     </Link>

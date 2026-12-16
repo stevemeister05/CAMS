@@ -249,7 +249,8 @@
 
 
 				<!-- Members -->
-				@if (User.IsInRole(ApplicationRoles.Administrator))
+				@if (User.IsInRole(ApplicationRoles.Administrator) ||
+					User.IsInRole(ApplicationRoles.AttendanceStaff))
 				{
 					<li class="nav-item">
 

@@ -33,12 +33,9 @@
 			lblAppName = new Label();
 			pnlSidebar = new Panel();
 			btnLogout = new Button();
-			btnSettings = new Button();
-			btnScanner = new Button();
 			btnFingerprintRegistration = new Button();
 			btnTodaysEvents = new Button();
 			pnlContent = new Panel();
-			lblContentPlaceholder = new Label();
 			pnlHeader.SuspendLayout();
 			pnlSidebar.SuspendLayout();
 			pnlContent.SuspendLayout();
@@ -80,8 +77,6 @@
 			// pnlSidebar
 			// 
 			pnlSidebar.Controls.Add(btnLogout);
-			pnlSidebar.Controls.Add(btnSettings);
-			pnlSidebar.Controls.Add(btnScanner);
 			pnlSidebar.Controls.Add(btnFingerprintRegistration);
 			pnlSidebar.Controls.Add(btnTodaysEvents);
 			pnlSidebar.Dock = DockStyle.Left;
@@ -92,42 +87,17 @@
 			// 
 			// btnLogout
 			// 
-			btnLogout.Dock = DockStyle.Top;
+			btnLogout.Dock = DockStyle.Bottom;
 			btnLogout.FlatAppearance.BorderSize = 0;
 			btnLogout.FlatStyle = FlatStyle.Flat;
-			btnLogout.Location = new Point(0, 192);
+			btnLogout.Location = new Point(0, 483);
 			btnLogout.Name = "btnLogout";
 			btnLogout.Size = new Size(230, 48);
-			btnLogout.TabIndex = 4;
+			btnLogout.TabIndex = 2;
 			btnLogout.Text = "Logout";
 			btnLogout.TextAlign = ContentAlignment.MiddleLeft;
 			btnLogout.UseVisualStyleBackColor = true;
-			// 
-			// btnSettings
-			// 
-			btnSettings.Dock = DockStyle.Top;
-			btnSettings.FlatAppearance.BorderSize = 0;
-			btnSettings.FlatStyle = FlatStyle.Flat;
-			btnSettings.Location = new Point(0, 144);
-			btnSettings.Name = "btnSettings";
-			btnSettings.Size = new Size(230, 48);
-			btnSettings.TabIndex = 3;
-			btnSettings.Text = "Settings";
-			btnSettings.TextAlign = ContentAlignment.MiddleLeft;
-			btnSettings.UseVisualStyleBackColor = true;
-			// 
-			// btnScanner
-			// 
-			btnScanner.Dock = DockStyle.Top;
-			btnScanner.FlatAppearance.BorderSize = 0;
-			btnScanner.FlatStyle = FlatStyle.Flat;
-			btnScanner.Location = new Point(0, 96);
-			btnScanner.Name = "btnScanner";
-			btnScanner.Size = new Size(230, 48);
-			btnScanner.TabIndex = 2;
-			btnScanner.Text = "Scanner";
-			btnScanner.TextAlign = ContentAlignment.MiddleLeft;
-			btnScanner.UseVisualStyleBackColor = true;
+			btnLogout.Click += btnLogout_Click;
 			// 
 			// btnFingerprintRegistration
 			// 
@@ -141,6 +111,7 @@
 			btnFingerprintRegistration.Text = "Fingerprint Registration";
 			btnFingerprintRegistration.TextAlign = ContentAlignment.MiddleLeft;
 			btnFingerprintRegistration.UseVisualStyleBackColor = true;
+			btnFingerprintRegistration.Click += btnFingerprintRegistration_Click;
 			// 
 			// btnTodaysEvents
 			// 
@@ -158,24 +129,11 @@
 			// 
 			// pnlContent
 			// 
-			pnlContent.Controls.Add(lblContentPlaceholder);
 			pnlContent.Dock = DockStyle.Fill;
 			pnlContent.Location = new Point(230, 65);
 			pnlContent.Name = "pnlContent";
 			pnlContent.Size = new Size(779, 531);
 			pnlContent.TabIndex = 2;
-			// 
-			// lblContentPlaceholder
-			// 
-			lblContentPlaceholder.Dock = DockStyle.Top;
-			lblContentPlaceholder.Font = new Font("Segoe UI", 18F, FontStyle.Bold, GraphicsUnit.Point, 0);
-			lblContentPlaceholder.Location = new Point(0, 0);
-			lblContentPlaceholder.Name = "lblContentPlaceholder";
-			lblContentPlaceholder.Padding = new Padding(5, 0, 0, 0);
-			lblContentPlaceholder.Size = new Size(779, 45);
-			lblContentPlaceholder.TabIndex = 1;
-			lblContentPlaceholder.Text = "label1";
-			lblContentPlaceholder.TextAlign = ContentAlignment.MiddleLeft;
 			// 
 			// MainForm
 			// 
@@ -201,10 +159,7 @@
 		private Label lblAppName;
 		private Button btnTodaysEvents;
 		private Button btnLogout;
-		private Button btnSettings;
-		private Button btnScanner;
 		private Button btnFingerprintRegistration;
 		private Label lblPageTitle;
-		private Label lblContentPlaceholder;
 	}
 }

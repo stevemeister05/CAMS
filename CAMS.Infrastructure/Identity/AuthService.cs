@@ -9,6 +9,7 @@ using CAMS.Domain.Enums;
 using CAMS.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
+using System.Security.Claims;
 
 namespace CAMS.Application.Authentication;
 
@@ -77,16 +78,16 @@ public sealed class AuthService : IAuthService
 			return LoginResult.InvalidCredentials();
 		}
 
+		if (!user.IsActive)
+		{
+			return LoginResult.Deactivated();
+		}
+
 		var result = await _signInManager.PasswordSignInAsync(
 			user,
 			request.Password,
 			request.RememberMe,
 			lockoutOnFailure: true);
-
-		if (!user.IsActive)
-		{
-			return LoginResult.Deactivated();
-		}
 
 		if (result.Succeeded)
 		{
@@ -109,6 +110,47 @@ public sealed class AuthService : IAuthService
 			return LoginResult.RequiresTwoFactor();
 
 		return LoginResult.InvalidCredentials();
+	}
+
+	public async Task<LoginResult> GetSessionAsync(
+		ClaimsPrincipal principal,
+		CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+
+		// Check the current stamp on every restore, rather than waiting for
+		// Identity's periodic cookie validation interval.
+		var user = await _signInManager.ValidateSecurityStampAsync(principal);
+		LoginResult? rejection = null;
+		if (user is null)
+		{
+			rejection = LoginResult.InvalidCredentials(
+				"Your saved sign-in is no longer valid. Please sign in again.");
+		}
+		else if (!user.IsActive)
+		{
+			rejection = LoginResult.Deactivated();
+		}
+		else if (!await _signInManager.CanSignInAsync(user))
+		{
+			rejection = LoginResult.NotAllowed();
+		}
+		else if (_userManager.SupportsUserLockout &&
+			await _userManager.IsLockedOutAsync(user))
+		{
+			rejection = LoginResult.LockedOut();
+		}
+
+		if (rejection is not null)
+		{
+			await _signInManager.SignOutAsync();
+			return rejection;
+		}
+
+		var roles = await _userManager.GetRolesAsync(user!);
+		return LoginResult.Success(
+			mustChangePassword: user!.MustChangePassword,
+			roles: roles.AsReadOnly());
 	}
 
 	public async Task LogoutAsync()

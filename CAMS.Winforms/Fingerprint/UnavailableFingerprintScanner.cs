@@ -47,9 +47,13 @@ public sealed class UnavailableFingerprintScanner
 		IReadOnlyList<FingerprintReference> references,
 		CancellationToken cancellationToken = default)
 	{
-		return
-			Task.CompletedTask;
+		cancellationToken.ThrowIfCancellationRequested();
+		throw new InvalidOperationException(
+			"The fingerprint scanner is unavailable. Check the Futronic SDK and scanner connection.");
 	}
+
+
+	public Task StopAsync() => Task.CompletedTask;
 
 
 	public void Stop()

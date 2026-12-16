@@ -1,6 +1,7 @@
-﻿using CAMS.Application.Common;
 using CAMS.Application.Member.DTOs;
 using CAMS.Winforms.Api;
+using CAMS.Application.Common.Pagination;
+using System.Net;
 
 namespace CAMS.Winforms.Services;
 
@@ -17,6 +18,39 @@ public sealed class MemberApiService
 			apiClient;
 	}
 
+
+	public async Task<PagedResult<MemberResponse>> SearchAsync(
+		string? search,
+		int page = 1,
+		int pageSize = 20,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentOutOfRangeException.ThrowIfLessThan(page, 1);
+		ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+
+		var endpoint =
+			$"/api/v1/member?page={page}&pageSize={pageSize}" +
+			"&sortBy[0].name=LastName&sortBy[1].name=FirstName&sortBy[2].name=Id";
+
+		if (!string.IsNullOrWhiteSpace(search))
+		{
+			endpoint += "&filter.search=" + Uri.EscapeDataString(search.Trim());
+		}
+
+		using var response = await _apiClient.GetAsync(endpoint, cancellationToken);
+		await EnsureSuccessAsync(response, "Unable to load members.", cancellationToken);
+
+		var result = await _apiClient.ReadAsync<ApiResult<PagedResult<MemberResponse>>>(
+			response, cancellationToken);
+
+		if (result is not { Success: true, Data: not null } || result.Data.Items is null)
+		{
+			throw new InvalidOperationException(
+				"The CAMS server returned an invalid member search response.");
+		}
+
+		return result.Data;
+	}
 
 	public async Task<MemberFingerprintResponse>
 		EnrollFingerprintAsync(
@@ -67,19 +101,8 @@ public sealed class MemberApiService
 					cancellationToken);
 
 
-		if (!response.IsSuccessStatusCode)
-		{
-			var message =
-				await _apiClient
-					.GetErrorMessageAsync(
-						response,
-						"Unable to enroll fingerprint.",
-						cancellationToken);
-
-
-			throw new InvalidOperationException(
-				message);
-		}
+		await EnsureSuccessAsync(
+			response, "Unable to enroll fingerprint.", cancellationToken);
 
 
 		var result =
@@ -90,8 +113,7 @@ public sealed class MemberApiService
 
 
 		if (
-			result is null ||
-			result.Data is null
+			result is not { Success: true, Data: not null }
 		)
 		{
 			throw new InvalidOperationException(
@@ -101,5 +123,25 @@ public sealed class MemberApiService
 
 
 		return result.Data;
+	}
+
+	private async Task EnsureSuccessAsync(
+		HttpResponseMessage response,
+		string fallback,
+		CancellationToken cancellationToken)
+	{
+		if (response.IsSuccessStatusCode)
+		{
+			return;
+		}
+
+		var message = response.StatusCode switch
+		{
+			HttpStatusCode.Unauthorized => "Your session has expired. Please sign in again.",
+			HttpStatusCode.Forbidden => "Fingerprint registration requires an administrator account.",
+			_ => await _apiClient.GetErrorMessageAsync(response, fallback, cancellationToken)
+		};
+
+		throw new InvalidOperationException(message);
 	}
 }

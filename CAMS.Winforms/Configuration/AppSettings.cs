@@ -8,10 +8,9 @@ public sealed class AppSettings
 		string.Empty;
 
 
-	public static AppSettings Load()
+	public static AppSettings Load(string? path = null)
 	{
-		var path =
-			Path.Combine(
+		path ??= Path.Combine(
 				AppContext.BaseDirectory,
 				"appsettings.json");
 
@@ -29,20 +28,31 @@ public sealed class AppSettings
 				path);
 
 
-		var settings =
-			JsonSerializer.Deserialize<AppSettings>(
+		AppSettings? settings;
+		try
+		{
+			settings = JsonSerializer.Deserialize<AppSettings>(
 				json,
 				new JsonSerializerOptions
 				{
-					PropertyNameCaseInsensitive =
-						true
+					PropertyNameCaseInsensitive = true,
+					ReadCommentHandling = JsonCommentHandling.Skip,
+					AllowTrailingCommas = true
 				});
+		}
+		catch (JsonException exception)
+		{
+			throw new InvalidOperationException(
+				$"Invalid JSON in '{path}' at line {exception.LineNumber + 1}. " +
+				"Please check the application settings format.",
+				exception);
+		}
 
 
 		if (settings is null)
 		{
 			throw new InvalidOperationException(
-				"Unable to load application settings.");
+				$"Unable to load application settings from '{path}'.");
 		}
 
 
@@ -52,13 +62,23 @@ public sealed class AppSettings
 		)
 		{
 			throw new InvalidOperationException(
-				"ApiBaseUrl is not configured.");
+				$"ApiBaseUrl is not configured in '{path}'.");
 		}
 
 
 		settings.ApiBaseUrl =
 			settings.ApiBaseUrl
+				.Trim()
 				.TrimEnd('/');
+
+		if (!Uri.TryCreate(settings.ApiBaseUrl, UriKind.Absolute, out var baseUri) ||
+			(baseUri.Scheme != Uri.UriSchemeHttp && baseUri.Scheme != Uri.UriSchemeHttps) ||
+			!baseUri.IsWellFormedOriginalString())
+		{
+			throw new InvalidOperationException(
+				$"ApiBaseUrl in '{path}' must be a valid absolute HTTP or HTTPS URL " +
+				"(for example, https://localhost:7001).");
+		}
 
 
 		return settings;

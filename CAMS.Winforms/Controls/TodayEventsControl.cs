@@ -14,6 +14,10 @@ public partial class TodayEventsControl
 		_events =
 			[];
 
+	private readonly CancellationTokenSource _lifetime = new();
+	private bool _loading;
+	private bool _disposed;
+
 
 	public event EventHandler<Guid>?
 		AttendanceRequested;
@@ -139,6 +143,10 @@ public partial class TodayEventsControl
 
 	private async Task LoadEventsAsync()
 	{
+		if (_loading || _disposed)
+		{
+			return;
+		}
 		if (_eventService is null)
 		{
 			ShowError(
@@ -148,6 +156,7 @@ public partial class TodayEventsControl
 		}
 
 
+		_loading = true;
 		SetLoading(
 			true);
 
@@ -156,7 +165,12 @@ public partial class TodayEventsControl
 		{
 			var events =
 				await _eventService
-					.GetEventsAsync();
+					.GetEventsAsync(_lifetime.Token);
+
+			if (_disposed)
+			{
+				return;
+			}
 
 
 			var today =
@@ -195,8 +209,11 @@ public partial class TodayEventsControl
 		}
 		finally
 		{
-			SetLoading(
-				false);
+			_loading = false;
+			if (!_disposed)
+			{
+				SetLoading(false);
+			}
 		}
 	}
 
@@ -338,6 +355,10 @@ public partial class TodayEventsControl
 	private void ShowError(
 		string message)
 	{
+		if (_disposed)
+		{
+			return;
+		}
 		dgvEvents.Rows.Clear();
 
 
@@ -346,5 +367,16 @@ public partial class TodayEventsControl
 
 		lblStatus.Visible =
 			true;
+	}
+
+	private void DisposeEventRequests()
+	{
+		if (_disposed)
+		{
+			return;
+		}
+		_disposed = true;
+		_lifetime.Cancel();
+		_lifetime.Dispose();
 	}
 }

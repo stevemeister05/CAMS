@@ -9,7 +9,7 @@ namespace CAMS.Web.Areas.Admin.Controllers;
 [Area("Admin")]
 [Route("admin/members")]
 [Route("admin/member")]
-[Authorize(Roles = ApplicationRoles.Administrator)]
+[Authorize(Roles = ApplicationRoles.AdministratorOrAttendanceStaff)]
 [Authorize(Policy = AuthorizationPolicies.PasswordChangeCompleted)]
 public class MemberController : Controller
 {

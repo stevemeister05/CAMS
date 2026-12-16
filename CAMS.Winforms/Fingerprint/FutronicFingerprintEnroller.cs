@@ -1,21 +1,13 @@
-﻿using Futronic.SDKHelper;
+using Futronic.SDKHelper;
+using System.Drawing;
 
 namespace CAMS.Winforms.Fingerprint;
 
-public sealed class FutronicFingerprintEnroller
-	: IFingerprintEnroller
+public sealed class FutronicFingerprintEnroller : IFingerprintEnroller
 {
-	private readonly object
-		_syncRoot =
-			new();
-
-
-	private EnrollmentContext?
-		_context;
-
-
-	private bool
-		_disposed;
+	private readonly object _syncRoot = new();
+	private EnrollmentContext? _context;
+	private bool _disposed;
 
 
 	public bool IsRunning
@@ -24,44 +16,26 @@ public sealed class FutronicFingerprintEnroller
 		{
 			lock (_syncRoot)
 			{
-				return
-					_context is not null;
+				return _context is not null;
 			}
 		}
 	}
 
 
-	public event EventHandler?
-		FingerPlaced;
+	public event EventHandler? FingerPlaced;
+	public event EventHandler? FingerRemoved;
+	public event EventHandler<FingerprintPreviewEventArgs>? PreviewAvailable;
 
 
-	public event EventHandler?
-		FingerRemoved;
-
-
-	public Task<FingerprintEnrollmentResult>
-		EnrollAsync(
-			CancellationToken cancellationToken = default)
+	public Task<FingerprintEnrollmentResult> EnrollAsync(
+		CancellationToken cancellationToken = default)
 	{
-		ObjectDisposedException.ThrowIf(
-			_disposed,
-			this);
-
-
-		cancellationToken
-			.ThrowIfCancellationRequested();
-
-
-		FutronicEnrollment
-			operation;
-
-
-		EnrollmentContext
-			context;
-
+		cancellationToken.ThrowIfCancellationRequested();
 
 		lock (_syncRoot)
 		{
+			ObjectDisposedException.ThrowIf(_disposed, this);
+
 			if (_context is not null)
 			{
 				throw new InvalidOperationException(
@@ -69,189 +43,145 @@ public sealed class FutronicFingerprintEnroller
 			}
 
 
-			operation =
-				new FutronicEnrollment();
+			var operation = new FutronicEnrollment();
+			var context = new EnrollmentContext(operation, cancellationToken);
+			_context = context;
 
 
-			context =
-				new EnrollmentContext(
-					operation,
-					cancellationToken);
+			try
+			{
+				operation.OnPutOn += _ => PublishPrompt(context, FingerPlaced);
+				operation.OnTakeOff += _ => PublishPrompt(context, FingerRemoved);
+				operation.OnFakeSource += _ => true;
+				operation.UpdateScreenImage += bitmap => PublishPreview(context, bitmap);
+				operation.OnEnrollmentComplete += (success, returnCode) =>
+					HandleEnrollmentCompleted(context, success, returnCode);
 
 
-			_context =
-				context;
+				context.CancellationRegistration = cancellationToken.Register(
+					() => RequestCancellation(context));
+
+
+				cancellationToken.ThrowIfCancellationRequested();
+				operation.Enrollment();
+			}
+			catch (Exception exception)
+			{
+				Complete(context, exception: exception);
+			}
+
+
+			return context.CompletionSource.Task;
 		}
-
-
-		/*
-		 * Futronic's constructor already initializes sensible
-		 * defaults:
-		 *
-		 * FakeDetection = false
-		 * FFDControl = true
-		 * FARnLevel = normal
-		 * Version = current
-		 * FastMode = false
-		 *
-		 * So we don't need to override those yet.
-		 */
-
-
-		operation.OnPutOn +=
-			_ =>
-			{
-				FingerPlaced?.Invoke(
-					this,
-					EventArgs.Empty);
-			};
-
-
-		operation.OnTakeOff +=
-			_ =>
-			{
-				FingerRemoved?.Invoke(
-					this,
-					EventArgs.Empty);
-			};
-
-
-		operation.OnFakeSource +=
-			_ =>
-			{
-				/*
-				 * true = cancel the current operation.
-				 *
-				 * FakeDetection is currently disabled,
-				 * so this should not normally fire.
-				 */
-				return
-					true;
-			};
-
-
-		operation.OnEnrollmentComplete +=
-			(
-				success,
-				returnCode) =>
-			{
-				HandleEnrollmentCompleted(
-					context,
-					success,
-					returnCode);
-			};
-
-
-		context.CancellationRegistration =
-			cancellationToken.Register(
-				() =>
-				{
-					try
-					{
-						operation
-							.OnCalcel();
-					}
-					catch
-					{
-						// Ignore cancellation cleanup errors.
-					}
-				});
-
-
-		try
-		{
-			operation
-				.Enrollment();
-		}
-		catch (Exception exception)
-		{
-			CompleteWithException(
-				context,
-				exception);
-		}
-
-
-		return
-			context.CompletionSource.Task;
 	}
 
 
 	public void Cancel()
 	{
-		EnrollmentContext?
-			context;
-
-
 		lock (_syncRoot)
 		{
-			context =
-				_context;
-		}
-
-
-		if (context is null)
-		{
-			return;
-		}
-
-
-		try
-		{
-			context.Operation
-				.OnCalcel();
-		}
-		catch
-		{
-			// Ignore errors while cancelling.
+			if (_context is not null)
+			{
+				RequestCancellation(_context);
+			}
 		}
 	}
 
 
 	public void Dispose()
 	{
-		if (_disposed)
-		{
-			return;
-		}
-
-
-		_disposed =
-			true;
-
-
-		EnrollmentContext?
-			context;
-
-
 		lock (_syncRoot)
 		{
-			context =
-				_context;
+			if (_disposed)
+			{
+				return;
+			}
 
-			_context =
-				null;
+
+			_disposed = true;
+
+
+			if (_context is not null)
+			{
+				RequestCancellation(_context);
+				Complete(_context);
+			}
 		}
 
 
-		if (context is not null)
+		GC.SuppressFinalize(this);
+	}
+
+
+	private void RequestCancellation(EnrollmentContext context)
+	{
+		lock (_syncRoot)
 		{
+			Interlocked.Exchange(ref context.CancellationRequested, 1);
+
+
 			try
 			{
-				context.Operation
-					.OnCalcel();
+				context.Operation.OnCalcel();
 			}
-			catch
+			catch (ObjectDisposedException)
 			{
+				// Completion may have already released the SDK operation.
 			}
-
-
-			QueueCleanup(
-				context);
 		}
+	}
 
 
-		GC.SuppressFinalize(
-			this);
+	private bool CanPublish(EnrollmentContext context)
+	{
+		// Called while holding _syncRoot, including when a token is canceled.
+		return !_disposed && ReferenceEquals(_context, context) &&
+			Volatile.Read(ref context.CleanupStarted) == 0 &&
+			!IsCancellationRequested(context);
+	}
+
+
+	private void PublishPrompt(EnrollmentContext context, EventHandler? handler)
+	{
+		try
+		{
+			lock (_syncRoot)
+			{
+				if (CanPublish(context))
+				{
+					handler?.Invoke(this, EventArgs.Empty);
+				}
+			}
+		}
+		catch (Exception exception)
+		{
+			// UI feedback must not unwind through the native scanner callback.
+			System.Diagnostics.Debug.WriteLine(exception);
+		}
+	}
+
+
+	private void PublishPreview(EnrollmentContext context, Bitmap image)
+	{
+		try
+		{
+			lock (_syncRoot)
+			{
+				if (CanPublish(context))
+				{
+					PreviewAvailable?.Invoke(this, new FingerprintPreviewEventArgs(image));
+				}
+			}
+		}
+		catch (Exception exception)
+		{
+			// A preview failure must not abort fingerprint enrollment.
+			System.Diagnostics.Debug.WriteLine(exception);
+		}
+		finally
+		{
+			image.Dispose();
+		}
 	}
 
 
@@ -260,214 +190,104 @@ public sealed class FutronicFingerprintEnroller
 		bool success,
 		int returnCode)
 	{
-		if (!IsCurrentContext(
-			context))
+		try
 		{
-			QueueCleanup(
-				context);
-
-			return;
-		}
-
-
-		if (success)
-		{
-			var template =
-				context.Operation
-					.Template?
-					.ToArray();
-
-
-			if (
-				template is null ||
-				template.Length == 0
-			)
+			if (success && !IsCancellationRequested(context))
 			{
-				CompleteWithException(
-					context,
-					new InvalidOperationException(
-						"Futronic completed enrollment " +
-						"but returned an empty template."));
-
-				return;
-			}
+				var template = context.Operation.Template;
 
 
-			var result =
-				new FingerprintEnrollmentResult(
-					template,
-					context.Operation.Quality);
-
-
-			ClearCurrentContext(
-				context);
-
-
-			context.CompletionSource
-				.TrySetResult(
-					result);
-
-
-			QueueCleanup(
-				context);
-
-			return;
-		}
-
-
-		ClearCurrentContext(
-			context);
-
-
-		if (context.CancellationToken.IsCancellationRequested)
-		{
-			context.CompletionSource
-				.TrySetCanceled(
-					context.CancellationToken);
-		}
-		else
-		{
-			context.CompletionSource
-				.TrySetException(
-					new InvalidOperationException(
-						FutronicSdkBase
-							.SdkRetCode2Message(
-								returnCode)));
-		}
-
-
-		QueueCleanup(
-			context);
-	}
-
-
-	private void CompleteWithException(
-		EnrollmentContext context,
-		Exception exception)
-	{
-		ClearCurrentContext(
-			context);
-
-
-		context.CompletionSource
-			.TrySetException(
-				exception);
-
-
-		QueueCleanup(
-			context);
-	}
-
-
-	private bool IsCurrentContext(
-		EnrollmentContext context)
-	{
-		lock (_syncRoot)
-		{
-			return
-				ReferenceEquals(
-					_context,
-					context);
-		}
-	}
-
-
-	private void ClearCurrentContext(
-		EnrollmentContext context)
-	{
-		lock (_syncRoot)
-		{
-			if (
-				ReferenceEquals(
-					_context,
-					context)
-			)
-			{
-				_context =
-					null;
-			}
-		}
-	}
-
-
-	private static void QueueCleanup(
-		EnrollmentContext context)
-	{
-		if (
-			Interlocked.Exchange(
-				ref context.CleanupStarted,
-				1) != 0
-		)
-		{
-			return;
-		}
-
-
-		_ =
-			Task.Run(
-				() =>
+				if (template is null || template.Length == 0)
 				{
-					try
-					{
-						context.CancellationRegistration
-							.Dispose();
+					throw new InvalidOperationException(
+						"Futronic completed enrollment but returned an empty template.");
+				}
 
 
-						context.Operation
-							.Dispose();
-					}
-					catch
-					{
-						// Nothing else to do during cleanup.
-					}
-				});
+				Complete(context, new FingerprintEnrollmentResult(
+					template, context.Operation.Quality));
+			}
+			else
+			{
+				Complete(context, exception: new InvalidOperationException(
+					FutronicSdkBase.SdkRetCode2Message(returnCode)));
+			}
+		}
+		catch (Exception exception)
+		{
+			Complete(context, exception: exception);
+		}
 	}
 
 
-	private sealed class EnrollmentContext
+	private static bool IsCancellationRequested(EnrollmentContext context)
 	{
-		public FutronicEnrollment Operation
+		return Volatile.Read(ref context.CancellationRequested) != 0 ||
+			context.CancellationToken.IsCancellationRequested;
+	}
+
+
+	private void Complete(
+		EnrollmentContext context,
+		FingerprintEnrollmentResult? result = null,
+		Exception? exception = null)
+	{
+		if (Interlocked.Exchange(ref context.CleanupStarted, 1) != 0)
 		{
-			get;
+			return;
 		}
 
 
-		public CancellationToken CancellationToken
+		// SDK disposal joins its worker thread, so never dispose on a callback.
+		// Finish cleanup before another scanner operation can begin.
+		_ = Task.Run(() =>
 		{
-			get;
-		}
+			try
+			{
+				context.CancellationRegistration.Dispose();
+				context.Operation.Dispose();
+			}
+			catch (Exception cleanupException)
+			{
+				exception ??= cleanupException;
+			}
 
 
-		public TaskCompletionSource<FingerprintEnrollmentResult>
-			CompletionSource
-		{
-			get;
-		}
+			lock (_syncRoot)
+			{
+				if (ReferenceEquals(_context, context))
+				{
+					_context = null;
+				}
 
 
-		public CancellationTokenRegistration
-			CancellationRegistration;
+				if (IsCancellationRequested(context))
+				{
+					context.CompletionSource.TrySetCanceled(context.CancellationToken);
+				}
+				else if (exception is not null)
+				{
+					context.CompletionSource.TrySetException(exception);
+				}
+				else if (result is not null)
+				{
+					context.CompletionSource.TrySetResult(result);
+				}
+			}
+		});
+	}
 
 
-		public int
-			CleanupStarted;
-
-
-		public EnrollmentContext(
-			FutronicEnrollment operation,
-			CancellationToken cancellationToken)
-		{
-			Operation =
-				operation;
-
-
-			CancellationToken =
-				cancellationToken;
-
-
-			CompletionSource =
-				new TaskCompletionSource<FingerprintEnrollmentResult>(
-					TaskCreationOptions.RunContinuationsAsynchronously);
-		}
+	private sealed class EnrollmentContext(
+		FutronicEnrollment operation,
+		CancellationToken cancellationToken)
+	{
+		public FutronicEnrollment Operation { get; } = operation;
+		public CancellationToken CancellationToken { get; } = cancellationToken;
+		public TaskCompletionSource<FingerprintEnrollmentResult> CompletionSource { get; } =
+			new(TaskCreationOptions.RunContinuationsAsynchronously);
+		public CancellationTokenRegistration CancellationRegistration;
+		public int CancellationRequested;
+		public int CleanupStarted;
 	}
 }

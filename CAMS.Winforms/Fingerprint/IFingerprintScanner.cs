@@ -58,5 +58,11 @@ public interface IFingerprintScanner
 		CancellationToken cancellationToken = default);
 
 
+	/// <summary>
+	/// Stops the session and waits for all native scanner resources to be released.
+	/// </summary>
+	Task StopAsync();
+
+
 	void Stop();
 }

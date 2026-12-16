@@ -18,37 +18,31 @@ internal static class Program
 				AppSettings.Load();
 
 
-			using var apiClient =
-				new CamsApiClient(
-					settings);
-
-
-			var authenticationService =
-				new AuthenticationApiService(
-					apiClient);
-
-
-			using var loginForm =
-				new LoginForm(
-					authenticationService);
-
-
-			var loginResult =
-				loginForm.ShowDialog();
-
-
-			if (
-				loginResult !=
-				DialogResult.OK
-			)
+			string? signInMessage = null;
+			var restoreSession = true;
+			while (true)
 			{
-				return;
+				// Each sign-in owns a fresh cookie container and fresh forms.
+				using var apiClient = new CamsApiClient(settings);
+				var authenticationService = new AuthenticationApiService(apiClient);
+				using (var loginForm = new LoginForm(authenticationService, signInMessage, restoreSession))
+				{
+					if (loginForm.ShowDialog() != DialogResult.OK)
+					{
+						return;
+					}
+				}
+				restoreSession = false;
+
+				using var mainForm = new MainForm(apiClient);
+				System.Windows.Forms.Application.Run(mainForm);
+				if (!mainForm.LogoutRequested)
+				{
+					return;
+				}
+
+				signInMessage = mainForm.LogoutErrorMessage;
 			}
-
-
-			System.Windows.Forms.Application.Run(
-				new MainForm(
-					apiClient));
 		}
 		catch (Exception exception)
 		{

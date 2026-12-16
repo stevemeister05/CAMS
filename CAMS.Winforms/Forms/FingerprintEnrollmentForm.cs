@@ -32,7 +32,16 @@ public partial class FingerprintEnrollmentForm
 
 
 	private bool
+		_isSaving;
+
+
+	private bool
 		_closeAfterCancellation;
+
+	private readonly object _previewSync = new();
+	private Bitmap? _pendingPreview;
+	private bool _acceptPreview;
+	private bool _previewDisposed;
 
 
 	public MemberFingerprintResponse?
@@ -58,6 +67,10 @@ public partial class FingerprintEnrollmentForm
 				"Member ID is required.",
 				nameof(memberId));
 		}
+
+
+		ArgumentNullException.ThrowIfNull(memberService);
+		ArgumentNullException.ThrowIfNull(fingerprintEnroller);
 
 
 		_memberId =
@@ -124,6 +137,9 @@ public partial class FingerprintEnrollmentForm
 		_fingerprintEnroller.FingerRemoved +=
 			FingerprintEnroller_FingerRemoved;
 
+		_fingerprintEnroller.PreviewAvailable +=
+			FingerprintEnroller_PreviewAvailable;
+
 
 		btnStart.Click +=
 			BtnStart_Click;
@@ -186,9 +202,13 @@ public partial class FingerprintEnrollmentForm
 		_cancellationTokenSource =
 			new CancellationTokenSource();
 
+		var cancellation = _cancellationTokenSource;
+
 
 		SetEnrollmentControls(
 			running: true);
+
+		StartPreview();
 
 
 		lblQuality.Text =
@@ -199,30 +219,43 @@ public partial class FingerprintEnrollmentForm
 			$"Preparing to enroll {fingerLabel}...");
 
 
+		uint quality = 0;
+
+
 		try
 		{
 			var enrollmentResult =
 				await _fingerprintEnroller
 					.EnrollAsync(
-						_cancellationTokenSource.Token);
+						cancellation.Token);
 
 
-			if (
-				_cancellationTokenSource
-					.IsCancellationRequested
-			)
+			cancellation.Token.ThrowIfCancellationRequested();
+
+			if (_previewDisposed)
 			{
 				return;
 			}
 
+			StopPreview(clearImage: false);
+			lblPreviewGuidance.Text = "Capture complete. Saving the fingerprint...";
+
+
+			quality = enrollmentResult.Quality;
+
 
 			lblQuality.Text =
 				enrollmentResult.Quality
-					.ToString();
+					.ToString() + " / 10";
 
 
 			SetStatus(
 				"Fingerprint captured successfully. Saving...");
+
+
+			// Once saving starts, let the server return its outcome before closing.
+			_isSaving = true;
+			btnCancel.Enabled = false;
 
 
 			EnrolledFingerprint =
@@ -231,36 +264,36 @@ public partial class FingerprintEnrollmentForm
 						_memberId,
 						enrollmentResult.Template,
 						fingerLabel,
-						_cancellationTokenSource.Token);
+						cancellation.Token);
 
 
-			SetStatus(
-				"Fingerprint enrolled successfully.");
+			if (!_previewDisposed)
+			{
+				SetStatus("Fingerprint enrolled successfully.");
+			}
 
 
-			MessageBox.Show(
-				this,
-				$"{fingerLabel} was enrolled successfully " +
-				$"for {_memberName}.\n\n" +
-				$"Quality: {enrollmentResult.Quality}",
-				"Fingerprint Enrollment",
-				MessageBoxButtons.OK,
-				MessageBoxIcon.Information);
-
-
-			DialogResult =
-				DialogResult.OK;
-
-
-			Close();
 		}
-		catch (OperationCanceledException)
+		catch (OperationCanceledException) when (
+			cancellation.IsCancellationRequested)
 		{
-			SetStatus(
-				"Fingerprint enrollment cancelled.");
+			if (!_previewDisposed)
+			{
+				StopPreview(clearImage: true);
+				lblPreviewGuidance.Text = "Capture cancelled. Start enrollment to try again.";
+				SetStatus("Fingerprint enrollment cancelled.");
+			}
 		}
 		catch (Exception exception)
 		{
+			if (_previewDisposed)
+			{
+				return;
+			}
+
+			StopPreview(clearImage: true);
+			lblPreviewGuidance.Text = "Capture did not complete. Start enrollment to try again.";
+
 			SetStatus(
 				"Fingerprint enrollment failed.");
 
@@ -274,23 +307,52 @@ public partial class FingerprintEnrollmentForm
 		}
 		finally
 		{
+			_isSaving = false;
+
+
 			_isProcessing =
 				false;
 
 
-			SetEnrollmentControls(
-				running: false);
-
-
-			if (_closeAfterCancellation)
+			cancellation.Dispose();
+			if (ReferenceEquals(_cancellationTokenSource, cancellation))
 			{
-				_closeAfterCancellation =
-					false;
-
-
-				BeginInvoke(
-					Close);
+				_cancellationTokenSource = null;
 			}
+
+
+			if (!_previewDisposed)
+			{
+				SetEnrollmentControls(running: false);
+			}
+
+
+		}
+
+
+		if (_previewDisposed)
+		{
+			return;
+		}
+
+		if (EnrolledFingerprint is not null)
+		{
+			MessageBox.Show(
+				this,
+				$"{fingerLabel} was enrolled successfully " +
+				$"for {_memberName}.\n\nQuality: {quality} / 10",
+				"Fingerprint Enrollment",
+				MessageBoxButtons.OK,
+				MessageBoxIcon.Information);
+
+
+			DialogResult = DialogResult.OK;
+			Close();
+		}
+		else if (_closeAfterCancellation)
+		{
+			DialogResult = DialogResult.Cancel;
+			Close();
 		}
 	}
 
@@ -302,6 +364,12 @@ public partial class FingerprintEnrollmentForm
 		RunOnUiThread(
 			() =>
 			{
+				if (!CanShowScannerPrompt())
+				{
+					return;
+				}
+
+
 				var finger =
 					cmbFinger.SelectedItem?
 						.ToString() ??
@@ -311,6 +379,10 @@ public partial class FingerprintEnrollmentForm
 				SetStatus(
 					$"Place your {finger.ToLowerInvariant()} " +
 					"on the scanner.");
+
+				lblPreviewGuidance.Text =
+					"Center the pad of your finger on the scanner and hold it still. " +
+					"Aim for a clear ridge pattern across the image.";
 			});
 	}
 
@@ -322,8 +394,17 @@ public partial class FingerprintEnrollmentForm
 		RunOnUiThread(
 			() =>
 			{
+				if (!CanShowScannerPrompt())
+				{
+					return;
+				}
+
+
 				SetStatus(
 					"Remove your finger from the scanner.");
+
+				lblPreviewGuidance.Text =
+					"Lift your finger when prompted. Place it again when the scanner asks.";
 			});
 	}
 
@@ -354,6 +435,8 @@ public partial class FingerprintEnrollmentForm
 	{
 		if (!_isProcessing)
 		{
+			StopPreview(clearImage: true);
+
 			UnsubscribeEvents();
 
 			return;
@@ -372,13 +455,20 @@ public partial class FingerprintEnrollmentForm
 			true;
 
 
+		if (_isSaving)
+		{
+			SetStatus("Saving fingerprint. Please wait...");
+			return;
+		}
+
+
 		CancelEnrollment();
 	}
 
 
 	private void CancelEnrollment()
 	{
-		if (!_isProcessing)
+		if (!_isProcessing || _isSaving)
 		{
 			return;
 		}
@@ -386,6 +476,9 @@ public partial class FingerprintEnrollmentForm
 
 		SetStatus(
 			"Cancelling fingerprint enrollment...");
+
+		StopPreview(clearImage: true);
+		lblPreviewGuidance.Text = "Stopping the scanner...";
 
 
 		btnCancel.Enabled =
@@ -404,6 +497,118 @@ public partial class FingerprintEnrollmentForm
 		catch
 		{
 			// Cancellation is best-effort.
+		}
+	}
+
+
+	private bool CanShowScannerPrompt()
+	{
+		return !_previewDisposed && _isProcessing && !_isSaving &&
+			_cancellationTokenSource?.IsCancellationRequested == false;
+	}
+
+	private void StartPreview()
+	{
+		StopPreview(clearImage: true);
+		lock (_previewSync)
+		{
+			_acceptPreview = true;
+		}
+
+		lblPreviewState.Text = "Waiting for a scanner image...";
+		lblPreviewGuidance.Text = "Follow the place and lift prompts. Keep your finger still during each capture.";
+		tmrPreview.Start();
+	}
+
+	private void FingerprintEnroller_PreviewAvailable(
+		object? sender, FingerprintPreviewEventArgs e)
+	{
+		// The SDK owns the callback image. Keep an independent copy, and only
+		// retain the newest frame while the UI is busy.
+		lock (_previewSync)
+		{
+			if (!_acceptPreview || _previewDisposed)
+			{
+				return;
+			}
+
+			var frame = new Bitmap(e.Image);
+			var previous = _pendingPreview;
+			_pendingPreview = frame;
+			previous?.Dispose();
+		}
+	}
+
+	private void tmrPreview_Tick(object? sender, EventArgs e)
+	{
+		Bitmap? frame;
+		lock (_previewSync)
+		{
+			frame = _pendingPreview;
+			_pendingPreview = null;
+		}
+
+		if (frame is not null)
+		{
+			ReplacePreviewImage(frame);
+		}
+	}
+
+	private void ReplacePreviewImage(Bitmap? image)
+	{
+		var previous = picFingerprintPreview.Image;
+		picFingerprintPreview.Image = image;
+		lblPreviewState.Visible = image is null;
+		previous?.Dispose();
+	}
+
+	private void StopPreview(bool clearImage)
+	{
+		Bitmap? pending;
+		lock (_previewSync)
+		{
+			_acceptPreview = false;
+			pending = _pendingPreview;
+			_pendingPreview = null;
+		}
+
+		tmrPreview.Stop();
+		if (clearImage)
+		{
+			pending?.Dispose();
+			ReplacePreviewImage(null);
+			lblPreviewState.Text = "Start enrollment to see the live fingerprint image.";
+		}
+		else if (pending is not null)
+		{
+			ReplacePreviewImage(pending);
+		}
+	}
+
+	private void DisposePreview()
+	{
+		lock (_previewSync)
+		{
+			if (_previewDisposed)
+			{
+				return;
+			}
+
+			_previewDisposed = true;
+			_acceptPreview = false;
+		}
+
+		_fingerprintEnroller.PreviewAvailable -= FingerprintEnroller_PreviewAvailable;
+		StopPreview(clearImage: true);
+		tmrPreview.Dispose();
+		UnsubscribeEvents();
+
+		if (_isProcessing && !_isSaving)
+		{
+			// Direct disposal (for example when the owner shuts down) must also
+			// release an outstanding capture. Its continuation owns the token.
+			_cancellationTokenSource?.Cancel();
+			_fingerprintEnroller.Cancel();
 		}
 	}
 
@@ -497,12 +702,14 @@ public partial class FingerprintEnrollmentForm
 		_fingerprintEnroller.FingerRemoved -=
 			FingerprintEnroller_FingerRemoved;
 
+		_fingerprintEnroller.PreviewAvailable -=
+			FingerprintEnroller_PreviewAvailable;
 
-		_cancellationTokenSource?
-			.Dispose();
 
-
-		_cancellationTokenSource =
-			null;
+		if (!_isProcessing)
+		{
+			_cancellationTokenSource?.Dispose();
+			_cancellationTokenSource = null;
+		}
 	}
 }

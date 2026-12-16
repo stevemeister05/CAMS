@@ -11,6 +11,8 @@ public static class AuthenticationExtensions
 		{
 			options.LoginPath = "/auth/login";
 			options.AccessDeniedPath = "/auth/access-denied";
+			options.ExpireTimeSpan = TimeSpan.FromDays(14);
+			options.SlidingExpiration = true;
 
 			options.Events.OnRedirectToLogin =
 				async context =>

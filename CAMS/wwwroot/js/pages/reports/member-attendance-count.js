@@ -12,6 +12,9 @@
 	}
 
 
+	const numberFormat = new Intl.NumberFormat("en-PH", { maximumFractionDigits: 1 });
+
+
 	const form =
 		document.getElementById(
 			"member-attendance-count-report-form");
@@ -114,25 +117,15 @@
 
 	function setDefaultDates() {
 
-		const today =
-			new Date();
+		const year = new Date().getFullYear();
 
+		if (!dateFrom.value) {
+			dateFrom.value = toDateInput(new Date(year, 0, 1));
+		}
 
-		const firstDay =
-			new Date(
-				today.getFullYear(),
-				today.getMonth(),
-				1);
-
-
-		dateFrom.value =
-			toDateInput(
-				firstDay);
-
-
-		dateTo.value =
-			toDateInput(
-				today);
+		if (!dateTo.value) {
+			dateTo.value = toDateInput(new Date(year, 11, 31));
+		}
 	}
 
 
@@ -151,7 +144,7 @@
 			tableBody,
 			{
 				columnCount:
-					2,
+					4,
 
 				message:
 					"Generating report..."
@@ -223,7 +216,7 @@
 				"Unable to generate report.",
 				{
 					columnCount:
-						2
+						4
 				});
 		}
 		finally {
@@ -248,7 +241,7 @@
 			renderRow,
 			{
 				columnCount:
-					2,
+					4,
 
 				title:
 					"No Members Found",
@@ -277,18 +270,26 @@
 
 				</td>
 
-				<td class="text-center pe-3">
+				<td class="text-center">
+					${numberFormat.format(item.totalEvents ?? 0)}
+				</td>
+
+				<td class="text-center">
 
 					<span class="badge
 								 bg-primary-subtle
 								 text-primary">
 
-						${Number(
+						${numberFormat.format(
 				item.attendanceCount ??
 				0)}
 
 					</span>
 
+				</td>
+
+				<td class="text-center pe-3">
+					${numberFormat.format(item.attendanceRate ?? 0)}%
 				</td>
 
 			</tr>

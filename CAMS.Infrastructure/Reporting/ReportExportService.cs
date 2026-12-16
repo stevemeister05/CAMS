@@ -409,7 +409,7 @@ public sealed class ReportExportService
 
 
 		const int columnCount =
-			2;
+			4;
 
 
 		// TITLE
@@ -454,6 +454,8 @@ public sealed class ReportExportService
 				$"{request.DateFrom:MMM dd, yyyy} - " +
 				$"{request.DateTo:MMM dd, yyyy}";
 
+		worksheet.Range(3, 2, 3, columnCount).Merge();
+
 
 		worksheet.Cell(
 			3,
@@ -475,6 +477,8 @@ public sealed class ReportExportService
 			2).Value =
 				GetAttendanceCountFilterText(
 					request);
+
+		worksheet.Range(4, 2, 4, columnCount).Merge();
 
 
 		worksheet.Cell(
@@ -499,7 +503,17 @@ public sealed class ReportExportService
 		worksheet.Cell(
 			headerRow,
 			2).Value =
+				"Total No. of Events";
+
+		worksheet.Cell(
+			headerRow,
+			3).Value =
 				"Attendance Count";
+
+		worksheet.Cell(
+			headerRow,
+			4).Value =
+				"Attendance Rate";
 
 
 		var headerRange =
@@ -531,7 +545,15 @@ public sealed class ReportExportService
 			worksheet.Cell(
 				row,
 				2).Value =
+					item.TotalEvents;
+
+			worksheet.Cell(
+				row,
+				3).Value =
 					item.AttendanceCount;
+
+			worksheet.Cell(row, 4).Value = (double)item.AttendanceRate / 100d;
+			worksheet.Cell(row, 4).Style.NumberFormat.Format = "0.0%";
 
 
 			row++;
@@ -601,7 +623,7 @@ public sealed class ReportExportService
 				document.Page(page =>
 				{
 					page.Size(
-						PageSizes.A4);
+						PageSizes.A4.Landscape());
 
 
 					page.Margin(
@@ -682,7 +704,7 @@ public sealed class ReportExportService
 
 
 		const int columnCount =
-			3;
+			5;
 
 
 		// TITLE
@@ -732,7 +754,7 @@ public sealed class ReportExportService
 				3,
 				2,
 				3,
-				3)
+				columnCount)
 			.Merge();
 
 
@@ -764,7 +786,17 @@ public sealed class ReportExportService
 		worksheet.Cell(
 			headerRow,
 			3).Value =
+				"Total Registered Members";
+
+		worksheet.Cell(
+			headerRow,
+			4).Value =
 				"Total Attendance";
+
+		worksheet.Cell(
+			headerRow,
+			5).Value =
+				"Attendance Rate";
 
 
 		var headerRange =
@@ -810,7 +842,15 @@ public sealed class ReportExportService
 			worksheet.Cell(
 				row,
 				3).Value =
+					item.TotalRegisteredMembers;
+
+			worksheet.Cell(
+				row,
+				4).Value =
 					item.TotalAttendance;
+
+			worksheet.Cell(row, 5).Value = (double)item.AttendanceRate / 100d;
+			worksheet.Cell(row, 5).Style.NumberFormat.Format = "0.0%";
 
 
 			row++;
@@ -902,7 +942,7 @@ public sealed class ReportExportService
 				document.Page(page =>
 				{
 					page.Size(
-						PageSizes.A4);
+						PageSizes.A4.Landscape());
 
 
 					page.Margin(
@@ -1465,10 +1505,13 @@ public sealed class ReportExportService
 					100);
 
 				columns.RelativeColumn(
-					4);
+					3);
 
-				columns.RelativeColumn(
-					1);
+				columns.ConstantColumn(125);
+
+				columns.ConstantColumn(100);
+
+				columns.ConstantColumn(95);
 			});
 
 
@@ -1490,7 +1533,17 @@ public sealed class ReportExportService
 					.Element(HeaderCell)
 					.AlignCenter()
 					.Text(
-						"Attendance");
+						"Total Registered Members");
+
+				header.Cell()
+					.Element(HeaderCell)
+					.AlignCenter()
+					.Text("Total Attendance");
+
+				header.Cell()
+					.Element(HeaderCell)
+					.AlignCenter()
+					.Text("Attendance Rate");
 			});
 
 
@@ -1512,8 +1565,18 @@ public sealed class ReportExportService
 				table.Cell()
 					.Element(BodyCell)
 					.AlignCenter()
+					.Text(item.TotalRegisteredMembers.ToString());
+
+				table.Cell()
+					.Element(BodyCell)
+					.AlignCenter()
 					.Text(
 						item.TotalAttendance.ToString());
+
+				table.Cell()
+					.Element(BodyCell)
+					.AlignCenter()
+					.Text($"{item.AttendanceRate:0.#}%");
 			}
 
 
@@ -1521,7 +1584,7 @@ public sealed class ReportExportService
 			{
 				table.Cell()
 					.ColumnSpan(
-						3)
+						5)
 					.Padding(
 						15)
 					.AlignCenter()
@@ -1623,8 +1686,9 @@ public sealed class ReportExportService
 				columns.RelativeColumn(
 					4);
 
-				columns.RelativeColumn(
-					1);
+				columns.ConstantColumn(115);
+				columns.ConstantColumn(105);
+				columns.ConstantColumn(95);
 			});
 
 
@@ -1639,8 +1703,18 @@ public sealed class ReportExportService
 				header.Cell()
 					.Element(HeaderCell)
 					.AlignCenter()
+					.Text("Total No. of Events");
+
+				header.Cell()
+					.Element(HeaderCell)
+					.AlignCenter()
 					.Text(
 						"Attendance Count");
+
+				header.Cell()
+					.Element(HeaderCell)
+					.AlignCenter()
+					.Text("Attendance Rate");
 			});
 
 
@@ -1655,8 +1729,18 @@ public sealed class ReportExportService
 				table.Cell()
 					.Element(BodyCell)
 					.AlignCenter()
+					.Text(item.TotalEvents.ToString());
+
+				table.Cell()
+					.Element(BodyCell)
+					.AlignCenter()
 					.Text(
 						item.AttendanceCount.ToString());
+
+				table.Cell()
+					.Element(BodyCell)
+					.AlignCenter()
+					.Text($"{item.AttendanceRate:0.#}%");
 			}
 
 
@@ -1664,7 +1748,7 @@ public sealed class ReportExportService
 			{
 				table.Cell()
 					.ColumnSpan(
-						2)
+						4)
 					.Padding(
 						15)
 					.AlignCenter()

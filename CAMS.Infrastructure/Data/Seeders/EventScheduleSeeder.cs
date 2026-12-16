@@ -130,7 +130,7 @@ public static class EventScheduleSeeder
 
 			if (exists)
 			{
-				continue;
+				break;
 			}
 
 			schedule.CreatedAt = DateTime.UtcNow;

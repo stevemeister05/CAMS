@@ -123,25 +123,15 @@
 
 	function setDefaultDates() {
 
-		const today =
-			new Date();
+		const year = new Date().getFullYear();
 
+		if (!dateFrom.value) {
+			dateFrom.value = toDateInput(new Date(year, 0, 1));
+		}
 
-		const firstDay =
-			new Date(
-				today.getFullYear(),
-				today.getMonth(),
-				1);
-
-
-		dateFrom.value =
-			toDateInput(
-				firstDay);
-
-
-		dateTo.value =
-			toDateInput(
-				today);
+		if (!dateTo.value) {
+			dateTo.value = toDateInput(new Date(year, 11, 31));
+		}
 	}
 
 

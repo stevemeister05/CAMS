@@ -1,5 +1,6 @@
 ﻿using CAMS.Application.Authentication;
 using CAMS.Winforms.Api;
+using System.Net;
 
 namespace CAMS.Winforms.Services;
 
@@ -22,6 +23,8 @@ public sealed class AuthenticationApiService
 			LoginRequest request,
 			CancellationToken cancellationToken = default)
 	{
+		// An explicit sign-in replaces any previously remembered account.
+		_apiClient.ClearSession();
 		using var response =
 			await _apiClient.PostAsync(
 				"/api/v1/auth/login",
@@ -35,7 +38,7 @@ public sealed class AuthenticationApiService
 				cancellationToken);
 
 
-		if (payload is null)
+		if (payload?.Status is null)
 		{
 			var message =
 				await _apiClient.GetErrorMessageAsync(
@@ -49,8 +52,78 @@ public sealed class AuthenticationApiService
 		}
 
 
-		return MapLoginResult(
-			payload);
+		if (!response.IsSuccessStatusCode && payload.Status == LoginResultStatus.Success)
+		{
+			response.EnsureSuccessStatusCode();
+		}
+		var result = MapLoginResult(payload);
+		if (result.Succeeded && !result.MustChangePassword && CanAccessWinForms(result.Roles))
+		{
+			_apiClient.SetRememberMe(request.RememberMe);
+		}
+		else
+		{
+			_apiClient.ClearSession();
+		}
+		return result;
+	}
+
+	public async Task<LoginResult?> TryRestoreSessionAsync(CancellationToken cancellationToken = default)
+	{
+		if (!_apiClient.RestoreRememberedSession()) return null;
+
+		using var response = await _apiClient.GetAsync("/api/v1/auth/session", cancellationToken);
+		if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+		{
+			_apiClient.ClearSession();
+			return null;
+		}
+		// Connection failures and server errors preserve the saved session for a later retry.
+		response.EnsureSuccessStatusCode();
+		var payload = await _apiClient.ReadAsync<LoginResultPayload>(response, cancellationToken);
+		if (payload?.Status is null)
+		{
+			throw new InvalidOperationException("Unable to verify the saved sign-in.");
+		}
+		var result = MapLoginResult(payload);
+		if (!result.Succeeded || result.MustChangePassword || !CanAccessWinForms(result.Roles))
+		{
+			_apiClient.ClearSession();
+			return null;
+		}
+		return result;
+	}
+
+	internal static bool CanAccessWinForms(IEnumerable<string> roles) => roles.Any(role =>
+		string.Equals(role, "Administrator", StringComparison.OrdinalIgnoreCase) ||
+		string.Equals(role, "AttendanceStaff", StringComparison.OrdinalIgnoreCase));
+
+
+	public async Task LogoutAsync(
+		CancellationToken cancellationToken = default)
+	{
+		try
+		{
+			using var response = await _apiClient.PostAsync<object?>(
+				"/api/v1/auth/logout", null, cancellationToken);
+
+			// An expired session has already completed the local sign-out goal.
+			if (response.IsSuccessStatusCode || response.StatusCode == HttpStatusCode.Unauthorized)
+			{
+				return;
+			}
+
+			var message = await _apiClient.GetErrorMessageAsync(
+				response,
+				$"The CAMS server could not confirm sign-out (HTTP {(int)response.StatusCode}).",
+				cancellationToken);
+			throw new InvalidOperationException(message);
+		}
+		finally
+		{
+			// Server errors, connection failures, and cancellation still sign out locally.
+			_apiClient.ClearSession();
+		}
 	}
 
 
@@ -101,7 +174,7 @@ public sealed class AuthenticationApiService
 
 	private sealed class LoginResultPayload
 	{
-		public LoginResultStatus Status { get; set; }
+		public LoginResultStatus? Status { get; set; }
 
 		public string? Message { get; set; }
 

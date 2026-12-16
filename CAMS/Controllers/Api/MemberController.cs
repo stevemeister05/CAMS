@@ -15,7 +15,7 @@ namespace CAMS.Web.Controllers.Api;
 [Route("api/v1/[controller]")]
 [Route("api/v1/[controller]s")]
 [Authorize(Policy = AuthorizationPolicies.PasswordChangeCompleted)]
-[Authorize(Roles = ApplicationRoles.Administrator)]
+[Authorize(Roles = ApplicationRoles.AdministratorOrAttendanceStaff)]
 [ApiController]
 public class MemberController : ControllerBase
 {
@@ -171,9 +171,21 @@ public class MemberController : ControllerBase
 				"Member deactivated successfully."));
 	}
 
-	[HttpPost(
-	"{memberId:guid}/fingerprint")]
-	public async Task<ActionResult<MemberFingerprintResponse>> EnrollFingerprint(
+	[HttpPost("{memberId:guid}/fingerprint")]
+	[EnableRateLimiting(RateLimitLevel.High)]
+	[ProducesResponseType(
+		typeof(ApiResponse<MemberFingerprintResponse>),
+		StatusCodes.Status200OK)]
+	[ProducesResponseType(
+		typeof(ApiResponse<object>),
+		StatusCodes.Status400BadRequest)]
+	[ProducesResponseType(
+		typeof(ApiResponse<object>),
+		StatusCodes.Status404NotFound)]
+	[ProducesResponseType(
+		typeof(ApiResponse<object>),
+		StatusCodes.Status409Conflict)]
+	public async Task<IActionResult> EnrollFingerprint(
 		Guid memberId,
 		[FromBody] EnrollFingerprintRequest request,
 		CancellationToken cancellationToken)

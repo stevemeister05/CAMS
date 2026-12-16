@@ -13,9 +13,10 @@
 		/// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
 		protected override void Dispose(bool disposing)
 		{
-			if (disposing && (components != null))
+			if (disposing)
 			{
-				components.Dispose();
+				DisposeAttendance();
+				components?.Dispose();
 			}
 			base.Dispose(disposing);
 		}
@@ -65,9 +66,9 @@
 			// 
 			// pnlHeader
 			// 
+			pnlHeader.Controls.Add(lblEventName);
 			pnlHeader.Controls.Add(lblEventDate);
 			pnlHeader.Controls.Add(btnRefresh);
-			pnlHeader.Controls.Add(lblEventName);
 			pnlHeader.Controls.Add(btnBack);
 			pnlHeader.Dock = DockStyle.Top;
 			pnlHeader.Location = new Point(0, 0);
@@ -81,9 +82,9 @@
 			lblEventDate.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
 			lblEventDate.Location = new Point(731, 0);
 			lblEventDate.Name = "lblEventDate";
-			lblEventDate.Size = new Size(132, 65);
+			lblEventDate.Size = new Size(210, 65);
 			lblEventDate.TabIndex = 1;
-			lblEventDate.Text = "Sta. Barbara Chapel";
+			lblEventDate.Text = "Event date";
 			lblEventDate.TextAlign = ContentAlignment.MiddleLeft;
 			// 
 			// btnRefresh
@@ -91,7 +92,7 @@
 			btnRefresh.Dock = DockStyle.Right;
 			btnRefresh.Location = new Point(863, 0);
 			btnRefresh.Name = "btnRefresh";
-			btnRefresh.Size = new Size(69, 65);
+			btnRefresh.Size = new Size(100, 65);
 			btnRefresh.TabIndex = 2;
 			btnRefresh.Text = "Refresh";
 			btnRefresh.UseVisualStyleBackColor = true;
@@ -99,14 +100,15 @@
 			// 
 			// lblEventName
 			// 
-			lblEventName.Dock = DockStyle.Left;
+			lblEventName.Dock = DockStyle.Fill;
+			lblEventName.AutoEllipsis = true;
 			lblEventName.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
 			lblEventName.Location = new Point(69, 0);
 			lblEventName.Name = "lblEventName";
 			lblEventName.Padding = new Padding(5, 0, 0, 0);
 			lblEventName.Size = new Size(355, 65);
 			lblEventName.TabIndex = 0;
-			lblEventName.Text = "Today's Events";
+			lblEventName.Text = "Event Attendance";
 			lblEventName.TextAlign = ContentAlignment.MiddleLeft;
 			// 
 			// btnBack
@@ -114,7 +116,7 @@
 			btnBack.Dock = DockStyle.Left;
 			btnBack.Location = new Point(0, 0);
 			btnBack.Name = "btnBack";
-			btnBack.Size = new Size(69, 65);
+			btnBack.Size = new Size(80, 65);
 			btnBack.TabIndex = 3;
 			btnBack.Text = "Back";
 			btnBack.UseVisualStyleBackColor = true;
@@ -127,7 +129,7 @@
 			panel1.Dock = DockStyle.Left;
 			panel1.Location = new Point(0, 65);
 			panel1.Name = "panel1";
-			panel1.Size = new Size(462, 479);
+			panel1.Size = new Size(340, 479);
 			panel1.TabIndex = 3;
 			// 
 			// panel4
@@ -149,67 +151,67 @@
 			// lblTimeOutWindow
 			// 
 			lblTimeOutWindow.AutoSize = true;
-			lblTimeOutWindow.Location = new Point(69, 176);
+			lblTimeOutWindow.Location = new Point(24, 224);
 			lblTimeOutWindow.Name = "lblTimeOutWindow";
 			lblTimeOutWindow.Size = new Size(38, 15);
 			lblTimeOutWindow.TabIndex = 6;
-			lblTimeOutWindow.Text = "label3";
+			lblTimeOutWindow.Text = "—";
 			// 
 			// lblTimeOutTitle
 			// 
 			lblTimeOutTitle.AutoSize = true;
-			lblTimeOutTitle.Location = new Point(69, 161);
+			lblTimeOutTitle.Location = new Point(24, 200);
 			lblTimeOutTitle.Name = "lblTimeOutTitle";
 			lblTimeOutTitle.Size = new Size(38, 15);
 			lblTimeOutTitle.TabIndex = 5;
-			lblTimeOutTitle.Text = "label2";
+			lblTimeOutTitle.Text = "Time Out window";
 			// 
 			// lblTimeInWindow
 			// 
 			lblTimeInWindow.AutoSize = true;
-			lblTimeInWindow.Location = new Point(69, 122);
+			lblTimeInWindow.Location = new Point(24, 160);
 			lblTimeInWindow.Name = "lblTimeInWindow";
 			lblTimeInWindow.Size = new Size(38, 15);
 			lblTimeInWindow.TabIndex = 4;
-			lblTimeInWindow.Text = "label1";
+			lblTimeInWindow.Text = "—";
 			// 
 			// lblTimeInTitle
 			// 
 			lblTimeInTitle.AutoSize = true;
-			lblTimeInTitle.Location = new Point(69, 107);
+			lblTimeInTitle.Location = new Point(24, 136);
 			lblTimeInTitle.Name = "lblTimeInTitle";
 			lblTimeInTitle.Size = new Size(38, 15);
 			lblTimeInTitle.TabIndex = 3;
-			lblTimeInTitle.Text = "label1";
+			lblTimeInTitle.Text = "Time In window";
 			// 
 			// btnTimeOut
 			// 
-			btnTimeOut.Location = new Point(150, 43);
+			btnTimeOut.Location = new Point(164, 64);
 			btnTimeOut.Name = "btnTimeOut";
-			btnTimeOut.Size = new Size(75, 23);
+			btnTimeOut.Size = new Size(128, 38);
 			btnTimeOut.TabIndex = 2;
-			btnTimeOut.Text = "button1";
+			btnTimeOut.Text = "Time Out";
 			btnTimeOut.UseVisualStyleBackColor = true;
 			btnTimeOut.Click += btnTimeOut_Click;
 			// 
 			// btnTimeIn
 			// 
-			btnTimeIn.Location = new Point(69, 43);
+			btnTimeIn.Location = new Point(24, 64);
 			btnTimeIn.Name = "btnTimeIn";
-			btnTimeIn.Size = new Size(75, 23);
+			btnTimeIn.Size = new Size(128, 38);
 			btnTimeIn.TabIndex = 1;
-			btnTimeIn.Text = "button1";
+			btnTimeIn.Text = "Time In";
 			btnTimeIn.UseVisualStyleBackColor = true;
 			btnTimeIn.Click += btnTimeIn_Click;
 			// 
 			// lblAttendanceMode
 			// 
 			lblAttendanceMode.AutoSize = true;
-			lblAttendanceMode.Location = new Point(92, 25);
+			lblAttendanceMode.Location = new Point(24, 24);
 			lblAttendanceMode.Name = "lblAttendanceMode";
 			lblAttendanceMode.Size = new Size(38, 15);
 			lblAttendanceMode.TabIndex = 0;
-			lblAttendanceMode.Text = "label1";
+			lblAttendanceMode.Text = "Fingerprint attendance";
 			// 
 			// panel3
 			// 
@@ -225,31 +227,31 @@
 			// 
 			// lblScannerMessage
 			// 
-			lblScannerMessage.AutoSize = true;
-			lblScannerMessage.Location = new Point(69, 93);
+			lblScannerMessage.AutoSize = false;
+			lblScannerMessage.Location = new Point(24, 88);
 			lblScannerMessage.Name = "lblScannerMessage";
-			lblScannerMessage.Size = new Size(38, 15);
+			lblScannerMessage.Size = new Size(292, 92);
 			lblScannerMessage.TabIndex = 9;
-			lblScannerMessage.Text = "label3";
+			lblScannerMessage.Text = "Place an enrolled finger on the scanner.";
 			// 
 			// lblScannerStatus
 			// 
-			lblScannerStatus.AutoSize = true;
-			lblScannerStatus.Location = new Point(69, 78);
+			lblScannerStatus.AutoSize = false;
+			lblScannerStatus.Location = new Point(24, 54);
 			lblScannerStatus.Name = "lblScannerStatus";
-			lblScannerStatus.Size = new Size(38, 15);
+			lblScannerStatus.Size = new Size(292, 24);
 			lblScannerStatus.TabIndex = 8;
-			lblScannerStatus.Text = "label3";
-			lblScannerStatus.Click += lblScannerStatus_Click;
+			lblScannerStatus.Text = "Scanner stopped";
 			// 
 			// lblScannerTitle
 			// 
 			lblScannerTitle.AutoSize = true;
-			lblScannerTitle.Location = new Point(69, 19);
+			lblScannerTitle.Location = new Point(24, 20);
 			lblScannerTitle.Name = "lblScannerTitle";
 			lblScannerTitle.Size = new Size(38, 15);
 			lblScannerTitle.TabIndex = 7;
-			lblScannerTitle.Text = "label3";
+			lblScannerTitle.Text = "Fingerprint scanner";
+			lblScannerTitle.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
 			// 
 			// panel2
 			// 
@@ -266,6 +268,8 @@
 			dgvAttendance.AllowUserToAddRows = false;
 			dgvAttendance.AllowUserToDeleteRows = false;
 			dgvAttendance.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+			dgvAttendance.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+			dgvAttendance.BackgroundColor = SystemColors.Window;
 			dgvAttendance.Columns.AddRange(new DataGridViewColumn[] { colMember, colTimeIn, colTimeOut });
 			dgvAttendance.Dock = DockStyle.Fill;
 			dgvAttendance.Location = new Point(0, 0);
@@ -281,6 +285,8 @@
 			colMember.HeaderText = "Member Name";
 			colMember.Name = "colMember";
 			colMember.ReadOnly = true;
+			colMember.FillWeight = 50;
+			colMember.SortMode = DataGridViewColumnSortMode.NotSortable;
 			colMember.Width = 142;
 			// 
 			// colTimeIn
@@ -288,6 +294,8 @@
 			colTimeIn.HeaderText = "Time In";
 			colTimeIn.Name = "colTimeIn";
 			colTimeIn.ReadOnly = true;
+			colTimeIn.FillWeight = 25;
+			colTimeIn.SortMode = DataGridViewColumnSortMode.NotSortable;
 			colTimeIn.Width = 143;
 			// 
 			// colTimeOut
@@ -295,6 +303,8 @@
 			colTimeOut.HeaderText = "Time Out";
 			colTimeOut.Name = "colTimeOut";
 			colTimeOut.ReadOnly = true;
+			colTimeOut.FillWeight = 25;
+			colTimeOut.SortMode = DataGridViewColumnSortMode.NotSortable;
 			colTimeOut.Width = 142;
 			// 
 			// lblAttendanceCount
@@ -305,7 +315,7 @@
 			lblAttendanceCount.Name = "lblAttendanceCount";
 			lblAttendanceCount.Size = new Size(470, 35);
 			lblAttendanceCount.TabIndex = 4;
-			lblAttendanceCount.Text = "Sta. Barbara Chapel";
+			lblAttendanceCount.Text = "0 members";
 			lblAttendanceCount.TextAlign = ContentAlignment.MiddleRight;
 			// 
 			// panel5
@@ -319,13 +329,14 @@
 			// 
 			// lblStatus
 			// 
-			lblStatus.Dock = DockStyle.Right;
+			lblStatus.Dock = DockStyle.Fill;
+			lblStatus.Padding = new Padding(12, 0, 12, 0);
 			lblStatus.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
 			lblStatus.Location = new Point(809, 0);
 			lblStatus.Name = "lblStatus";
 			lblStatus.Size = new Size(123, 41);
 			lblStatus.TabIndex = 2;
-			lblStatus.Text = "Sta. Barbara Chapel";
+			lblStatus.Text = "No attendance has been recorded yet.";
 			lblStatus.TextAlign = ContentAlignment.MiddleLeft;
 			lblStatus.Visible = false;
 			// 

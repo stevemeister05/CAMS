@@ -9,6 +9,8 @@ public partial class LoginForm
 	private readonly AuthenticationApiService?
 		_authenticationService;
 
+	private readonly bool _restoreSession;
+
 
 	public LoginForm()
 	{
@@ -19,11 +21,19 @@ public partial class LoginForm
 
 
 	public LoginForm(
-		AuthenticationApiService authenticationService)
+		AuthenticationApiService authenticationService,
+		string? initialMessage = null,
+		bool restoreSession = false)
 		: this()
 	{
 		_authenticationService =
 			authenticationService;
+		_restoreSession = restoreSession;
+
+		if (!string.IsNullOrWhiteSpace(initialMessage))
+		{
+			ShowError(initialMessage);
+		}
 	}
 
 
@@ -56,6 +66,37 @@ public partial class LoginForm
 		EventArgs e)
 	{
 		await LoginAsync();
+	}
+
+	protected override async void OnShown(EventArgs e)
+	{
+		base.OnShown(e);
+		if (!_restoreSession || _authenticationService is null) return;
+		SetLoading(true);
+		btnLogin.Text = "Checking sign-in...";
+		try
+		{
+			var session = await _authenticationService.TryRestoreSessionAsync();
+			if (IsDisposed) return;
+			if (session is not null)
+			{
+				DialogResult = DialogResult.OK;
+				Close();
+			}
+		}
+		catch (Exception exception)
+		{
+			if (!IsDisposed)
+			{
+				ShowError(exception is HttpRequestException or OperationCanceledException
+					? "Unable to check your saved sign-in. Please sign in or reopen CAMS to retry."
+					: "Unable to restore your saved sign-in. Please sign in again.");
+			}
+		}
+		finally
+		{
+			if (!IsDisposed) SetLoading(false);
+		}
 	}
 
 
@@ -155,7 +196,7 @@ public partial class LoginForm
 
 
 			if (
-				!CanAccessWinForms(
+				!AuthenticationApiService.CanAccessWinForms(
 					result.Roles)
 			)
 			{
@@ -189,20 +230,6 @@ public partial class LoginForm
 			SetLoading(
 				false);
 		}
-	}
-
-
-	private static bool CanAccessWinForms(
-		IEnumerable<string> roles)
-	{
-		return roles.Any(
-			role =>
-				role.Equals(
-					"Administrator",
-					StringComparison.OrdinalIgnoreCase) ||
-				role.Equals(
-					"AttendanceStaff",
-					StringComparison.OrdinalIgnoreCase));
 	}
 
 

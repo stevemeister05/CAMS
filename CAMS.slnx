@@ -12,4 +12,7 @@
   </Project>
   <Project Path="CAMS/CAMS.Web.csproj" />
   <Project Path="ThirdParty/Futronic/ftrSDKHelper/ftrSDKHelper.vcxproj" Id="0395dc22-3519-467c-a4e8-b45200d22e32" />
+  <Folder Name="/Tests/">
+    <Project Path="tests/CAMS.Application.Tests/CAMS.Application.Tests.csproj" />
+  </Folder>
 </Solution>

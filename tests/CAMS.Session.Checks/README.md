@@ -1,0 +1,7 @@
+# Session, remembered sign-in, and logout checks
+
+Run on Windows with `dotnet run --project tests/CAMS.Session.Checks`.
+
+This dependency-free harness compiles the actual WinForms program, forms, controls, and HTTP services with fake scanner/enroller adapters and a loopback HTTP server. It drives the real application loop through sign-in, logout, fresh sign-in, relogin, and normal exit. Other checks cover the three-item sidebar, session cookies on every path, logout errors and cancellation, attendance/native cleanup ordering, duplicate clicks, disposed page state, and the next-login warning. No CAMS server, database, or scanner is required. A menu screenshot is written to `obj/session-menu.png`.
+
+Remembered sign-in checks use injected in-memory stores and a temporary directory for Windows user encryption. An isolated child process also drives the real startup flow with a saved ticket for an ephemeral loopback server; that ticket is removed afterward. The checks cover restart validation, chunked cookies, unchecked sign-in, renewed tickets, expiry, rejected accounts, temporary connection/server failures, canceled validation, durable logout, server origin isolation, and corrupt encrypted data. They also verify first launch without a session directory, safe expiry cleanup when deleting a saved ticket fails, and preservation of successful API writes when saving a renewed cookie fails. They do not read or write the application's saved sign-in for a real CAMS server.

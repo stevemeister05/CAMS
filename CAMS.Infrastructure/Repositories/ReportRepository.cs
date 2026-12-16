@@ -9,6 +9,12 @@ namespace CAMS.Infrastructure.Repositories;
 public sealed class ReportRepository
 	: IReportRepository
 {
+	private static readonly TimeZoneInfo PhilippineTimeZone =
+		TimeZoneInfo.FindSystemTimeZoneById(
+			OperatingSystem.IsWindows()
+				? "Singapore Standard Time"
+				: "Asia/Manila");
+
 	private readonly CAMSDBContext
 		_dbContext;
 
@@ -56,6 +62,14 @@ public sealed class ReportRepository
 		int? maximumCount,
 		CancellationToken cancellationToken = default)
 	{
+		var totalEvents = await _dbContext.Events
+			.CountAsync(
+				@event =>
+					@event.Status == EventStatus.Completed &&
+					@event.EventDate >= dateFrom &&
+					@event.EventDate <= dateTo,
+				cancellationToken);
+
 		var query =
 			_dbContext.Members
 				.AsNoTracking()
@@ -66,9 +80,11 @@ public sealed class ReportRepository
 							member,
 
 						AttendanceCount =
-							member.Attendances.Count(
+							_dbContext.Attendances.Count(
 								attendance =>
+									attendance.MemberId == member.Id &&
 									attendance.TimeOut.HasValue &&
+									attendance.Event.Status == EventStatus.Completed &&
 									attendance.Event.EventDate >=
 										dateFrom &&
 									attendance.Event.EventDate <=
@@ -117,6 +133,9 @@ public sealed class ReportRepository
 						x.Member
 							.GetFullNameLastFirst(),
 
+					TotalEvents =
+						totalEvents,
+
 					AttendanceCount =
 						x.AttendanceCount
 				})
@@ -128,6 +147,9 @@ public sealed class ReportRepository
 		DateOnly dateTo,
 		CancellationToken cancellationToken = default)
 	{
+		// Member creation is stored in UTC; event dates and times use chapel time.
+		var utcOffsetHours = PhilippineTimeZone.BaseUtcOffset.TotalHours;
+
 		return await _dbContext.Events
 			.AsNoTracking()
 			.Where(@event =>
@@ -140,6 +162,14 @@ public sealed class ReportRepository
 				@event.StartTime)
 			.ThenBy(@event =>
 				@event.Name)
+			.Select(@event => new
+			{
+				@event.Id,
+				@event.Name,
+				@event.EventDate,
+				StartUtc = @event.EventDate.ToDateTime(@event.StartTime)
+					.AddHours(-utcOffsetHours)
+			})
 			.Select(@event =>
 				new EventAttendanceSummaryReportResponse
 				{
@@ -152,11 +182,16 @@ public sealed class ReportRepository
 					EventDate =
 						@event.EventDate,
 
+					TotalRegisteredMembers =
+						_dbContext.Members.Count(member =>
+							member.CreatedAt <= @event.StartUtc),
+
 					TotalAttendance =
 						_dbContext.Attendances.Count(
 							attendance =>
-								attendance.EventId ==
-								@event.Id)
+								attendance.EventId == @event.Id &&
+								attendance.TimeOut.HasValue &&
+								attendance.Member.CreatedAt <= @event.StartUtc)
 				})
 			.ToListAsync(
 				cancellationToken);
